@@ -181,3 +181,16 @@
   - All 86 tests pass.
 - **Your changes:**
   - Auto-populated the candidate values input from each algorithm's `default_tuning_values` whenever the selected algorithm changes.
+
+---
+
+## Prompt 12 – Real-Data Execution, Screenshots, and Task 5.5 Interpretation
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Run all three analyses (relationship with confounding control, income-group comparison, and baseline/KNN/SVM/Nested-CV classification) against the live PostgreSQL database, capture browser screenshots of /analysis and /classification into docs/img/, and complete Task 5.5 in docs/lab5_results.md with the real numbers, certainty measures (p-values, 95% CIs, LOO & Nested CV), run comparison table, and methodological limits."
+- **Result:**
+  - Captured `docs/img/lab5_analysis_relationship.png`, `docs/img/lab5_analysis_groups.png`, and `docs/img/lab5_classification_runs.png` with 0 browser console/network errors.
+  - Completed Task 5.5 in `docs/lab5_results.md`.
+- **Your changes:**
+  - Verified both tobacco prevalence and health expenditure confounding effects against `log10(GDP per capita)`, and compared 6 classification runs (starting with the baseline and including Nested CV).
