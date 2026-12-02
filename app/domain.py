@@ -191,3 +191,69 @@ class PeriodAverageReport:
     series: list[CountrySeries]
 
 
+@dataclass(frozen=True, slots=True)
+class CountryValue:
+    """Mean value of one indicator for one sovereign country over a year window."""
+
+    country_iso3: str
+    country_name: str
+    region: str | None
+    income_group: str | None
+    indicator_code: str
+    value: float
+
+
+@dataclass(frozen=True, slots=True)
+class SlopeEstimate:
+    """OLS regression slope with its 95% confidence interval."""
+
+    value: float
+    ci_low: float
+    ci_high: float
+
+
+@dataclass(frozen=True, slots=True)
+class RelationshipQuery:
+    """Parameters for measuring the relationship between two indicators."""
+
+    x_code: str
+    y_code: str
+    first_year: int
+    last_year: int
+    control_code: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RelationshipPoint:
+    """One country plotted on the x/y relationship scatter chart."""
+
+    country_iso3: str
+    country_name: str
+    region: str
+    x: float
+    y: float
+
+
+@dataclass(frozen=True, slots=True)
+class RelationshipResult:
+    """Correlations, OLS slopes (simple and controlled), and points for x vs y."""
+
+    x_indicator: IndicatorInfo
+    y_indicator: IndicatorInfo
+    control_indicator: IndicatorInfo | None
+    x_log10: bool
+    y_log10: bool
+    control_log10: bool
+    first_year: int
+    last_year: int
+    n: int
+    pearson_r: float
+    pearson_p: float
+    spearman_rho: float
+    spearman_p: float
+    slope: SlopeEstimate
+    intercept: float
+    controlled_slope: SlopeEstimate | None
+    points: tuple[RelationshipPoint, ...]
+
+

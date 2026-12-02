@@ -10,6 +10,7 @@ from app.domain import (
     PeriodAverageQuery,
     PeriodAverageReport,
 )
+from app.errors import InvalidQueryError, UnknownIndicatorError
 from app.models import Sex
 from app.repositories.period_average_repository import PeriodAverageRepository
 
@@ -20,14 +21,6 @@ DEFAULT_PERIOD_YEARS = 5
 AVERAGED_SEX = Sex.BOTH
 
 _TWO_DECIMALS = Decimal("0.01")
-
-
-class UnknownIndicatorError(Exception):
-    """Raised when a requested indicator code does not exist."""
-
-
-class InvalidQueryError(Exception):
-    """Raised when period-average query parameters violate domain rules."""
 
 
 def _validate(query: PeriodAverageQuery) -> None:

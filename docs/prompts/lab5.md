@@ -18,3 +18,17 @@
   - Created `docs/prompts/lab5.md`.
 - **Your changes:**
   - Confirmed the selected indicators (`WHOSIS_000001`, `M_Est_tob_curr_std`, `SA_0000001400`, `SH.XPD.CHEX.GD.ZS`, `NY.GDP.PCAP.CD`, `SP.DYN.IMRT.IN`) and agreed on iterative backend/frontend commits.
+
+---
+
+## Prompt 2 – Country Means Repository and Relationship Service (Backend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Build the backend data access and service layers for the indicator relationship analysis: centralize domain errors in app/errors.py, add AnalysisRepository.country_means() in PostgreSQL (including both region and income_group), add a reusable long-to-wide analysis_table module with log10 scaling for GDP per capita, and implement AnalysisService.relationship() with Pearson r, Spearman rho, simple OLS (y ~ x), and controlled OLS (y ~ x + control) with 95% confidence intervals. Add PostgreSQL repository tests and fake-repository unit tests verifying that controlling for a confounder removes a spurious slope."
+- **Result:**
+  - Created `app/errors.py`, `app/repositories/analysis_repository.py`, `app/services/analysis_table.py`, `app/services/analysis_service.py`, `tests/test_analysis_repository.py`, and `tests/test_analysis_service.py`.
+  - Updated `app/domain.py` and `app/services/period_average_service.py`.
+  - All 56 tests pass (including architecture dependency tests).
+- **Your changes:**
+  - Verified that `country_means()` returns both `region` and `income_group` so the upcoming group comparison and classification analyses can reuse it without modifying the repository query.
