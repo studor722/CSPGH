@@ -32,3 +32,17 @@
   - All 56 tests pass (including architecture dependency tests).
 - **Your changes:**
   - Verified that `country_means()` returns both `region` and `income_group` so the upcoming group comparison and classification analyses can reuse it without modifying the repository query.
+
+---
+
+## Prompt 3 – Relationship REST Endpoint, Plotly Figure, and Error Mapping (Backend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Expose GET /api/analysis/relationship in app/controllers/api/analysis_api.py with Pydantic DTOs in schemas.py, a shared domain_errors_as_http() context manager in app/controllers/api/errors.py (reused by period_average_api.py), and a server-side Plotly scatter_with_line() builder in app/controllers/api/figures.py. Wire get_analysis_service in dependencies.py, register the router in main.py, and add API tests verifying the JSON shape, Plotly figure traces, and 404/422 status codes."
+- **Result:**
+  - Created `app/controllers/api/errors.py`, `app/controllers/api/figures.py`, `app/controllers/api/analysis_api.py`, and `tests/test_analysis_api.py`.
+  - Updated `app/controllers/api/period_average_api.py`, `app/controllers/api/schemas.py`, `app/dependencies.py`, and `app/main.py`.
+  - All 61 tests pass.
+- **Your changes:**
+  - Kept Plotly figure generation strictly inside `app/controllers/api/figures.py` so the service layer stays free of presentation logic.

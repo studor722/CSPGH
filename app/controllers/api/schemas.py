@@ -1,6 +1,7 @@
 """Pydantic Data Transfer Objects (DTOs) defining the public REST API contract."""
 
 from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -11,6 +12,8 @@ from app.domain import (
     IndicatorSummary,
     Period,
     PeriodAverageReport,
+    RelationshipResult,
+    SlopeEstimate,
 )
 
 
@@ -93,4 +96,70 @@ class PeriodAveragesResponse(BaseModel):
             indicator=IndicatorDetailResponse.from_domain(report.indicator),
             periods=[PeriodResponse.from_domain(p) for p in report.periods],
             series=[CountrySeriesResponse.from_domain(s) for s in report.series],
+        )
+
+
+class SlopeEstimateResponse(BaseModel):
+    """OLS slope value paired with its 95% confidence interval."""
+
+    value: float
+    ci_low: float
+    ci_high: float
+
+    @classmethod
+    def from_domain(cls, slope: SlopeEstimate) -> "SlopeEstimateResponse":
+        return cls(value=slope.value, ci_low=slope.ci_low, ci_high=slope.ci_high)
+
+
+class RelationshipResponse(BaseModel):
+    """Response payload for /api/analysis/relationship."""
+
+    x_indicator: IndicatorDetailResponse
+    y_indicator: IndicatorDetailResponse
+    control_indicator: IndicatorDetailResponse | None
+    x_log10: bool
+    y_log10: bool
+    control_log10: bool
+    first_year: int
+    last_year: int
+    n: int
+    pearson_r: float
+    pearson_p: float
+    spearman_rho: float
+    spearman_p: float
+    slope: SlopeEstimateResponse
+    intercept: float
+    controlled_slope: SlopeEstimateResponse | None
+    figure: dict[str, Any]
+
+    @classmethod
+    def from_domain(
+        cls, result: RelationshipResult, figure: dict[str, Any]
+    ) -> "RelationshipResponse":
+        return cls(
+            x_indicator=IndicatorDetailResponse.from_domain(result.x_indicator),
+            y_indicator=IndicatorDetailResponse.from_domain(result.y_indicator),
+            control_indicator=(
+                IndicatorDetailResponse.from_domain(result.control_indicator)
+                if result.control_indicator is not None
+                else None
+            ),
+            x_log10=result.x_log10,
+            y_log10=result.y_log10,
+            control_log10=result.control_log10,
+            first_year=result.first_year,
+            last_year=result.last_year,
+            n=result.n,
+            pearson_r=result.pearson_r,
+            pearson_p=result.pearson_p,
+            spearman_rho=result.spearman_rho,
+            spearman_p=result.spearman_p,
+            slope=SlopeEstimateResponse.from_domain(result.slope),
+            intercept=result.intercept,
+            controlled_slope=(
+                SlopeEstimateResponse.from_domain(result.controlled_slope)
+                if result.controlled_slope is not None
+                else None
+            ),
+            figure=figure,
         )

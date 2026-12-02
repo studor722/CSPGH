@@ -1,0 +1,82 @@
+"""Server-side Plotly figure builders for the presentation/API layer."""
+
+from collections import defaultdict
+from typing import Any
+
+import plotly.graph_objects as go
+
+from app.domain import IndicatorInfo, RelationshipResult
+
+_BASE_LAYOUT: dict[str, Any] = {
+    "paper_bgcolor": "rgba(0,0,0,0)",
+    "plot_bgcolor": "rgba(15, 23, 42, 0.35)",
+    "font": {"color": "#e2e8f0", "family": "system-ui, -apple-system, sans-serif"},
+    "margin": {"l": 60, "r": 24, "t": 24, "b": 70},
+    "legend": {"orientation": "h", "y": -0.22, "x": 0},
+}
+
+
+def _axis_label(indicator: IndicatorInfo, is_log10: bool) -> str:
+    base = indicator.name
+    if indicator.unit:
+        base = f"{base} ({indicator.unit})"
+    return f"log10 {base}" if is_log10 else base
+
+
+def scatter_with_line(result: RelationshipResult) -> dict[str, Any]:
+    """Build a Plotly scatter chart colored by region with the simple OLS fit line."""
+    by_region: dict[str, list[tuple[str, float, float]]] = defaultdict(list)
+    for point in result.points:
+        by_region[point.region].append((point.country_name, point.x, point.y))
+
+    fig = go.Figure()
+    for region in sorted(by_region):
+        entries = by_region[region]
+        fig.add_trace(
+            go.Scatter(
+                x=[e[1] for e in entries],
+                y=[e[2] for e in entries],
+                text=[e[0] for e in entries],
+                mode="markers",
+                name=region,
+                marker={"size": 7, "opacity": 0.85},
+                hovertemplate=(
+                    "<b>%{text}</b><br>"
+                    "x: %{x:.3f}<br>"
+                    "y: %{y:.3f}<extra>%{fullData.name}</extra>"
+                ),
+            )
+        )
+
+    xs = [p.x for p in result.points]
+    x_min, x_max = min(xs), max(xs)
+    sign = "+" if result.slope.value >= 0 else "-"
+    fig.add_trace(
+        go.Scatter(
+            x=[x_min, x_max],
+            y=[
+                result.intercept + result.slope.value * x_min,
+                result.intercept + result.slope.value * x_max,
+            ],
+            mode="lines",
+            name=f"OLS: y = {result.intercept:.2f} {sign} {abs(result.slope.value):.2f}x",
+            line={"color": "#94a3b8", "width": 2, "dash": "dash"},
+            hoverinfo="skip",
+        )
+    )
+
+    fig.update_layout(
+        **_BASE_LAYOUT,
+        xaxis={
+            "title": _axis_label(result.x_indicator, result.x_log10),
+            "gridcolor": "rgba(148, 163, 184, 0.15)",
+            "zerolinecolor": "rgba(148, 163, 184, 0.25)",
+        },
+        yaxis={
+            "title": _axis_label(result.y_indicator, result.y_log10),
+            "gridcolor": "rgba(148, 163, 184, 0.15)",
+            "zerolinecolor": "rgba(148, 163, 184, 0.25)",
+        },
+        height=440,
+    )
+    return fig.to_dict()

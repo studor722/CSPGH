@@ -4,8 +4,10 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.observation_repository import ObservationRepository
 from app.repositories.period_average_repository import PeriodAverageRepository
+from app.services.analysis_service import AnalysisService
 from app.services.etl_service import EtlService
 from app.services.observation_service import ObservationService
 from app.services.period_average_service import PeriodAverageService
@@ -23,6 +25,13 @@ def get_period_average_service(
 ) -> PeriodAverageService:
     """Build a request-scoped PeriodAverageService backed by SQLAlchemy."""
     return PeriodAverageService(PeriodAverageRepository(session))
+
+
+def get_analysis_service(
+    session: Session = Depends(get_db),
+) -> AnalysisService:
+    """Build a request-scoped AnalysisService backed by SQLAlchemy."""
+    return AnalysisService(AnalysisRepository(session))
 
 
 def get_etl_service() -> EtlService:

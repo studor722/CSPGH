@@ -2,8 +2,9 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query
 
+from app.controllers.api.errors import domain_errors_as_http
 from app.controllers.api.schemas import PeriodAveragesResponse
 from app.dependencies import get_period_average_service
 from app.domain import PeriodAverageQuery
@@ -13,9 +14,7 @@ from app.services.period_average_service import (
     DEFAULT_FIRST_YEAR,
     DEFAULT_LAST_YEAR,
     DEFAULT_PERIOD_YEARS,
-    InvalidQueryError,
     PeriodAverageService,
-    UnknownIndicatorError,
 )
 
 router = APIRouter(prefix="/api", tags=["period averages"])
@@ -58,12 +57,6 @@ def get_period_averages(
     ],
 ) -> PeriodAveragesResponse:
     """Return per-period indicator averages for the requested countries."""
-    try:
+    with domain_errors_as_http():
         report = service.get_report(query)
-    except UnknownIndicatorError as error:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
-    except InvalidQueryError as error:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
-        ) from error
     return PeriodAveragesResponse.from_domain(report)
