@@ -11,3 +11,7 @@ pycountry
 jupyter
 pytest
 httpx
+scipy
+statsmodels
+plotly
+scikit-learn
