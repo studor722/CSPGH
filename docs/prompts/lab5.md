@@ -113,3 +113,17 @@
   - All 70 tests pass.
 - **Your changes:**
   - Reused the existing `AnalysisView` and `ANALYSES` dispatch table so no chart-rendering or form-handling code had to be duplicated.
+
+---
+
+## Prompt 7 – ML Algorithms, Binary Metrics, and Classification Service (Backend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Implement the backend machine learning layer and ClassificationService without data leakage: define ParameterSpec, Algorithm, ALGORITHMS (DummyClassifier baseline, KNN, and SVM), and build_pipeline() (SimpleImputer -> optional StandardScaler -> model) in app/ml/algorithms.py; implement binary_metrics() with safe zero-division in app/ml/metrics.py; add ClassificationService in app/services/classification_service.py using 2000-2004 features (tobacco, alcohol, health expenditure, log10 GDP, infant mortality) to predict 2015-2019 life expectancy gain >= threshold with hold-out and leave-one-out validation. Test on ~180 synthetic countries."
+- **Result:**
+  - Created `app/ml/__init__.py`, `app/ml/algorithms.py`, `app/ml/metrics.py`, `app/services/classification_service.py`, `tests/synthetic_countries.py`, `tests/test_ml_core.py`, and `tests/test_classification_service.py`.
+  - Updated `app/domain.py`.
+  - All 76 tests pass; both KNN and SVM beat the baseline on Leave-One-Out.
+- **Your changes:**
+  - Included ~5% missingness in `tests/synthetic_countries.py` so the tests verify that `SimpleImputer` runs inside the pipeline rather than failing on incomplete countries.

@@ -309,3 +309,57 @@ class GroupComparisonResult:
     test: StatisticalTest
 
 
+@dataclass(frozen=True, slots=True)
+class ClassificationRequest:
+    """Validated settings for one country-level binary classification evaluation."""
+
+    algorithm: str
+    parameters: dict[str, int | float | str]
+    threshold: float = 4.0
+    imputer_strategy: str = "median"
+    scale: bool = True
+    validation: str = "holdout"
+    test_size: float = 0.2
+    random_state: int = 42
+    stratify: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class MisclassifiedCountry:
+    """A country whose predicted class disagreed with its observed outcome."""
+
+    country_iso3: str
+    country_name: str
+    actual: int
+    predicted: int
+
+
+@dataclass(frozen=True, slots=True)
+class ClassificationResult:
+    """Complete outcome of one classification evaluation run."""
+
+    algorithm_key: str
+    algorithm_label: str
+    parameters: dict[str, int | float | str]
+    validation: str
+    threshold: float
+    imputer_strategy: str
+    scale: bool
+    feature_codes: tuple[str, ...]
+    n_total: int
+    n_evaluated: int
+    n_positive: int
+    tp: int
+    tn: int
+    fp: int
+    fn: int
+    sensitivity: float | None
+    specificity: float | None
+    precision: float | None
+    npv: float | None
+    accuracy: float | None
+    duration_ms: int
+    misclassified: tuple[MisclassifiedCountry, ...]
+    best_parameters: dict[str, int | float | str] | None = None
+
+
