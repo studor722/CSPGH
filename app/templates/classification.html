@@ -299,6 +299,7 @@
                         <select id="ml-validation" name="validation">
                             <option value="holdout" selected>Hold-out (one train/test split)</option>
                             <option value="loo">Leave-one-out cross-validation</option>
+                            <option value="nested">Nested cross-validation (LOO + GridSearchCV)</option>
                         </select>
                     </div>
                     <div class="ml-field" data-holdout-only>
@@ -313,6 +314,23 @@
                         <input id="ml-stratify" name="stratify" type="checkbox" checked>
                         Stratified split
                     </label>
+                    <div class="ml-field is-hidden" data-nested-only>
+                        <label for="ml-inner-folds">Inner folds (StratifiedKFold)</label>
+                        <input id="ml-inner-folds" name="inner_folds" type="number" min="2" max="10" value="5">
+                    </div>
+                    <div class="ml-field is-hidden" data-nested-only>
+                        <label for="ml-scoring">Inner scoring metric</label>
+                        <select id="ml-scoring" name="scoring">
+                            <option value="accuracy" selected>accuracy</option>
+                            <option value="recall">recall (sensitivity)</option>
+                            <option value="balanced_accuracy">balanced_accuracy</option>
+                        </select>
+                    </div>
+                    <div class="ml-field is-hidden" data-nested-only>
+                        <label for="ml-tuning-values">Candidate values (comma-separated)</label>
+                        <input id="ml-tuning-values" name="tuning_values" type="text" placeholder="1, 3, 5, 7, 9, 11, 15">
+                        <small id="ml-tuning-help"></small>
+                    </div>
                 </div>
             </fieldset>
 

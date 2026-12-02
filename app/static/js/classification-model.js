@@ -37,6 +37,10 @@ export function flattenSettings(request, answer) {
         flat.random_state = request.random_state;
         flat.stratify = request.stratify;
     }
+    if (answer.validation === "nested") {
+        flat.inner_folds = request.inner_folds;
+        flat.scoring = request.scoring;
+    }
     if (answer.best_parameters) {
         for (const [k, v] of Object.entries(answer.best_parameters)) {
             flat[`tuned_${k}`] = v;

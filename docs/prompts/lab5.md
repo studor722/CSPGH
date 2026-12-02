@@ -168,3 +168,16 @@
   - All 86 tests pass.
 - **Your changes:**
   - Parallelized the outer Leave-One-Out loop (`n_jobs=-1`) rather than the inner search so worker processes are spawned once per request.
+
+---
+
+## Prompt 11 – Nested Cross-Validation Controls on the Classification Page (Frontend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Add the nested cross-validation controls to /classification: add the 'Nested cross-validation (LOO + GridSearchCV)' option in classification.html with inner_folds, scoring (accuracy, recall, balanced_accuracy), and comma-separated tuning_values inputs; update classification-view.js to toggle nested-only inputs and prefill candidate values from the selected algorithm metadata; include nested settings in classification-model.js; and extend test_classification_page_controller.py."
+- **Result:**
+  - Updated `app/templates/classification.html`, `app/static/js/classification-view.js`, `app/static/js/classification-model.js`, and `tests/test_classification_page_controller.py`.
+  - All 86 tests pass.
+- **Your changes:**
+  - Auto-populated the candidate values input from each algorithm's `default_tuning_values` whenever the selected algorithm changes.

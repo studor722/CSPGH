@@ -18,6 +18,7 @@ def test_classification_page_shell_renders_controls_and_explanations(
     assert "/static/js/classification-page.js" in html
     assert "How to read the confusion matrix and metrics" in html
     assert "Sensitivity (Recall)" in html
+    assert 'value="nested"' in html
 
 
 def test_classification_page_is_excluded_from_openapi(client: TestClient) -> None:

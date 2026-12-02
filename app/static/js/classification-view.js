@@ -15,6 +15,8 @@ export class ClassificationView {
         this.algorithmDesc = root.getElementById("ml-algorithm-desc");
         this.paramsContainer = root.getElementById("ml-params");
         this.validationSelect = root.getElementById("ml-validation");
+        this.tuningValuesInput = root.getElementById("ml-tuning-values");
+        this.tuningHelp = root.getElementById("ml-tuning-help");
         this.runButton = root.getElementById("ml-run-btn");
         this.statusEl = root.getElementById("ml-status");
         this.lastRunSection = root.getElementById("ml-last-run");
@@ -87,12 +89,25 @@ export class ClassificationView {
             }
             this.paramsContainer.appendChild(field);
         }
+
+        if (this.tuningValuesInput) {
+            if (algorithm.tuned_parameter) {
+                this.tuningValuesInput.value = algorithm.default_tuning_values.join(", ");
+                this.tuningHelp.textContent = `Tunes ${algorithm.tuned_parameter} inside each outer training fold`;
+            } else {
+                this.tuningValuesInput.value = "";
+                this.tuningHelp.textContent = "This algorithm has no tunable parameter";
+            }
+        }
     }
 
     syncValidationVisibility() {
-        const isHoldout = this.validationSelect.value === "holdout";
+        const method = this.validationSelect.value;
         for (const el of this.form.querySelectorAll("[data-holdout-only]")) {
-            el.classList.toggle("is-hidden", !isHoldout);
+            el.classList.toggle("is-hidden", method !== "holdout");
+        }
+        for (const el of this.form.querySelectorAll("[data-nested-only]")) {
+            el.classList.toggle("is-hidden", method !== "nested");
         }
     }
 
@@ -110,6 +125,14 @@ export class ClassificationView {
             }
         }
 
+        const rawTuning = this.tuningValuesInput ? this.tuningValuesInput.value.trim() : "";
+        const tuningValues = rawTuning
+            ? rawTuning
+                  .split(",")
+                  .map((part) => Number(part.trim()))
+                  .filter((num) => !Number.isNaN(num))
+            : [];
+
         return {
             algorithm: this.algorithmSelect.value,
             parameters,
@@ -123,6 +146,12 @@ export class ClassificationView {
                 10,
             ),
             stratify: this.root.getElementById("ml-stratify").checked,
+            inner_folds: Number.parseInt(
+                this.root.getElementById("ml-inner-folds").value,
+                10,
+            ),
+            scoring: this.root.getElementById("ml-scoring").value,
+            tuning_values: tuningValues,
         };
     }
 
