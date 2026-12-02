@@ -64,10 +64,34 @@ export function fetchPeriodAverages(query, signal) {
     return getJson(`/indicators/${code}/period-averages`, params, signal);
 }
 
+async function postJson(path, body, signal) {
+    const response = await fetch(`${API_ROOT}${path}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+        },
+        body: JSON.stringify(body),
+        signal,
+    });
+    if (!response.ok) {
+        throw new ApiError(response.status, await errorDetail(response));
+    }
+    return response.json();
+}
+
 export function fetchRelationship(params, signal) {
     return getJson("/analysis/relationship", params, signal);
 }
 
 export function fetchGroupComparison(params, signal) {
     return getJson("/analysis/group-comparison", params, signal);
+}
+
+export function fetchAlgorithms(signal) {
+    return getJson("/ml/algorithms", new URLSearchParams(), signal);
+}
+
+export function evaluateClassification(payload, signal) {
+    return postJson("/ml/classification/evaluations", payload, signal);
 }

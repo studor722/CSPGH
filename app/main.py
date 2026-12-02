@@ -7,6 +7,7 @@ from app.controllers import (
     analysis_page_controller,
     api_controller,
     calculator_controller,
+    classification_page_controller,
     etl_controller,
     observation_controller,
     period_average_page_controller,
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     application.include_router(etl_controller.router)
     application.include_router(period_average_page_controller.router)
     application.include_router(analysis_page_controller.router)
+    application.include_router(classification_page_controller.router)
     application.include_router(reference_data_api.router)
     application.include_router(period_average_api.router)
     application.include_router(analysis_api.router)

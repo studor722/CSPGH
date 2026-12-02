@@ -141,3 +141,17 @@
   - All 82 tests pass.
 - **Your changes:**
   - Used a synchronous `def` route for `POST /api/ml/classification/evaluations` so FastAPI executes CPU-bound scikit-learn evaluations in its worker thread pool without blocking other requests.
+
+---
+
+## Prompt 9 – Classification Page Shell, Dynamic Parameter Inputs, and Run Comparison (Frontend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Build the client-side /classification page: add GET /classification in classification_page_controller.py (excluded from OpenAPI), add a Classification tab to base.html, create classification.html with algorithm/data/validation forms, confusion matrix, metrics table, misclassified countries list, run history comparison table, Plotly bar chart, and plain-language explanations of all five metrics; add postJson(), fetchAlgorithms(), and evaluateClassification() to api-client.js; and add classification-model.js (RunHistory, changedSettings, comparisonFigure), classification-view.js (dynamic parameter inputs built from /api/ml/algorithms), classification-page.js, and page shell tests."
+- **Result:**
+  - Created `app/controllers/classification_page_controller.py`, `app/templates/classification.html`, `app/static/js/classification-model.js`, `app/static/js/classification-view.js`, `app/static/js/classification-page.js`, and `tests/test_classification_page_controller.py`.
+  - Updated `app/main.py`, `app/templates/base.html`, and `app/static/js/api-client.js`.
+  - All 84 tests pass.
+- **Your changes:**
+  - Highlighted only the settings that differ between ticked runs in `classification-model.js` (`changedSettings`) so changing one hyperparameter at a time stands out visually.

@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block title %}Classification — Global Health Platform{% endblock %}
+
+{% block extra_head %}
+<script src="{{ plotly_js }}" defer></script>
+<style>
+    .ml-container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1.75rem 1.5rem 3rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .ml-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--card-shadow);
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+    }
+
+    .ml-card h1 {
+        font-size: 1.65rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .ml-card h2 {
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+
+    .ml-lead {
+        color: var(--text-secondary);
+        font-size: 0.92rem;
+    }
+
+    .ml-fieldset {
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 1rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .ml-fieldset legend {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+        padding: 0 0.4rem;
+    }
+
+    .ml-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 0.85rem;
+        align-items: start;
+    }
+
+    .ml-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    .ml-field label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+
+    .ml-field input,
+    .ml-field select {
+        width: 100%;
+        padding: 0.55rem 0.7rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-card-secondary);
+        color: var(--text-primary);
+        font-size: 0.9rem;
+    }
+
+    .ml-field small {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+    }
+
+    .ml-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.88rem;
+        padding-top: 1.45rem;
+        cursor: pointer;
+    }
+
+    .ml-run-btn {
+        padding: 0.7rem 1.25rem;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: var(--accent-blue);
+        color: #ffffff;
+        font-size: 0.94rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+    }
+
+    .ml-run-btn:hover {
+        background: var(--accent-blue-hover);
+    }
+
+    .ml-run-btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+    }
+
+    .ml-status {
+        font-size: 0.88rem;
+        color: var(--text-secondary);
+        min-height: 1.25rem;
+    }
+
+    .ml-status.is-error {
+        color: var(--accent-red);
+        font-weight: 500;
+    }
+
+    .ml-result-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 1.25rem;
+    }
+
+    .ml-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+    }
+
+    .ml-table th,
+    .ml-table td {
+        padding: 0.55rem 0.7rem;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: left;
+    }
+
+    .ml-table th {
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+    }
+
+    .ml-table .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .cm-good {
+        background: rgba(52, 199, 89, 0.14);
+        font-weight: 600;
+    }
+
+    .cm-bad {
+        background: rgba(255, 59, 48, 0.12);
+        font-weight: 600;
+    }
+
+    .setting-token {
+        display: inline-block;
+        margin: 0.1rem 0.25rem 0.1rem 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+    }
+
+    .setting-token.is-changed {
+        background: rgba(10, 132, 255, 0.16);
+        color: var(--accent-blue);
+        padding: 0.05rem 0.35rem;
+        border-radius: 4px;
+        font-weight: 600;
+    }
+
+    .ml-chart {
+        width: 100%;
+        min-height: 360px;
+    }
+
+    .ml-details summary {
+        cursor: pointer;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--accent-blue);
+    }
+
+    .ml-details ul {
+        margin-top: 0.6rem;
+        padding-left: 1.25rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        columns: 2;
+    }
+
+    .explain-box {
+        background: var(--bg-card-secondary);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 1rem 1.15rem;
+        font-size: 0.86rem;
+        color: var(--text-secondary);
+    }
+
+    .explain-box h3 {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .explain-box ul {
+        padding-left: 1.15rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .explain-box strong {
+        color: var(--text-primary);
+    }
+
+    .is-hidden {
+        display: none !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ml-container">
+    <section class="ml-card">
+        <h1>Country Classification</h1>
+        <p class="ml-lead">
+            From a country's <strong>2000&ndash;2004</strong> behavioral risk factors and baseline health/economic profile
+            (tobacco, alcohol, health expenditure, log10 GDP per capita, infant mortality),
+            can we predict whether its life expectancy rose by at least a few years by <strong>2015&ndash;2019</strong>?
+            Start with the baseline, then compare KNN and SVM side by side.
+        </p>
+
+        <form id="classification-form">
+            <fieldset class="ml-fieldset">
+                <legend>Algorithm</legend>
+                <div class="ml-grid">
+                    <div class="ml-field">
+                        <label for="ml-algorithm">Algorithm</label>
+                        <select id="ml-algorithm" name="algorithm"></select>
+                        <small id="ml-algorithm-desc"></small>
+                    </div>
+                </div>
+                <div id="ml-params" class="ml-grid"></div>
+            </fieldset>
+
+            <fieldset class="ml-fieldset" style="margin-top: 0.9rem;">
+                <legend>Data &amp; Pipeline</legend>
+                <div class="ml-grid">
+                    <div class="ml-field">
+                        <label for="ml-threshold">Life expectancy "increased" from gain of (years)</label>
+                        <input id="ml-threshold" name="threshold" type="number" step="0.5" min="-10" max="30" value="4.0">
+                    </div>
+                    <div class="ml-field">
+                        <label for="ml-imputer">Missing features filled with (inside pipeline)</label>
+                        <select id="ml-imputer" name="imputer_strategy">
+                            <option value="median" selected>median</option>
+                            <option value="mean">mean</option>
+                        </select>
+                    </div>
+                    <label class="ml-checkbox">
+                        <input id="ml-scale" name="scale" type="checkbox" checked>
+                        Scale features (StandardScaler)
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset class="ml-fieldset" style="margin-top: 0.9rem;">
+                <legend>Validation</legend>
+                <div class="ml-grid">
+                    <div class="ml-field">
+                        <label for="ml-validation">Method</label>
+                        <select id="ml-validation" name="validation">
+                            <option value="holdout" selected>Hold-out (one train/test split)</option>
+                            <option value="loo">Leave-one-out cross-validation</option>
+                        </select>
+                    </div>
+                    <div class="ml-field" data-holdout-only>
+                        <label for="ml-test-size">Test share</label>
+                        <input id="ml-test-size" name="test_size" type="number" step="0.05" min="0.05" max="0.5" value="0.2">
+                    </div>
+                    <div class="ml-field" data-holdout-only>
+                        <label for="ml-random-state">Random state</label>
+                        <input id="ml-random-state" name="random_state" type="number" min="0" max="1000000" value="42">
+                    </div>
+                    <label class="ml-checkbox" data-holdout-only>
+                        <input id="ml-stratify" name="stratify" type="checkbox" checked>
+                        Stratified split
+                    </label>
+                </div>
+            </fieldset>
+
+            <div style="margin-top: 1rem;">
+                <button type="submit" id="ml-run-btn" class="ml-run-btn">Run evaluation</button>
+            </div>
+        </form>
+
+        <div id="ml-status" class="ml-status"></div>
+    </section>
+
+    <section id="ml-last-run" class="ml-card is-hidden">
+        <h2>Last run</h2>
+        <div id="ml-last-summary" class="ml-lead"></div>
+        <div class="ml-result-grid">
+            <table id="ml-confusion-table" class="ml-table"></table>
+            <table id="ml-metrics-table" class="ml-table"></table>
+        </div>
+        <details id="ml-misclassified" class="ml-details">
+            <summary id="ml-misclassified-summary">Misclassified countries</summary>
+            <ul id="ml-misclassified-list"></ul>
+        </details>
+    </section>
+
+    <section id="ml-history-section" class="ml-card is-hidden">
+        <h2>Runs of this visit</h2>
+        <p class="ml-lead">
+            Untick a run to leave it out of the chart. Highlighted settings differ between the ticked runs.
+        </p>
+        <table id="ml-runs-table" class="ml-table"></table>
+        <div id="ml-comparison-chart" class="ml-chart"></div>
+    </section>
+
+    <section class="ml-card">
+        <div class="explain-box">
+            <h3>How to read the confusion matrix and metrics</h3>
+            <ul>
+                <li><strong>Baseline (most frequent)</strong>: always predicts the larger class. A real classifier is only useful if it clearly beats it.</li>
+                <li><strong>Accuracy</strong>: share of all evaluated countries classified correctly.</li>
+                <li><strong>Sensitivity (Recall)</strong>: of the countries that truly gained at least the threshold, how many did the model catch?</li>
+                <li><strong>Specificity</strong>: of the countries that did not gain that much, how many were correctly left out?</li>
+                <li><strong>Precision (PPV)</strong>: of the countries flagged as gaining, how many really did? Shown as &mdash; if no country was flagged.</li>
+                <li><strong>NPV</strong>: of the countries not flagged, how many really did not gain that much?</li>
+            </ul>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" src="/static/js/classification-page.js"></script>
+{% endblock %}
