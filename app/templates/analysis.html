@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}Statistical Analysis — Global Health Platform{% endblock %}
+
+{% block extra_head %}
+<script src="{{ plotly_js }}" defer></script>
+<style>
+    .analysis-container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1.75rem 1.5rem 3rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.75rem;
+    }
+
+    .analysis-intro h1 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-bottom: 0.35rem;
+    }
+
+    .analysis-intro p {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        max-width: 78ch;
+    }
+
+    .analysis-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--card-shadow);
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+    }
+
+    .analysis-panel h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+
+    .panel-lead {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        margin-top: -0.6rem;
+    }
+
+    .analysis-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 0.9rem;
+        align-items: end;
+    }
+
+    .analysis-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .analysis-field label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    .analysis-field select,
+    .analysis-field input {
+        width: 100%;
+        padding: 0.55rem 0.7rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-card-secondary);
+        color: var(--text-primary);
+        font-size: 0.9rem;
+    }
+
+    .analysis-submit {
+        grid-column: 1 / -1;
+        padding: 0.65rem 1.2rem;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: var(--accent-blue);
+        color: #ffffff;
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+    }
+
+    .analysis-submit:hover {
+        background: var(--accent-blue-hover);
+    }
+
+    .analysis-status {
+        font-size: 0.88rem;
+        color: var(--text-secondary);
+        min-height: 1.25rem;
+    }
+
+    .analysis-status.is-error {
+        color: var(--accent-red);
+        font-weight: 500;
+    }
+
+    .analysis-chart {
+        width: 100%;
+        min-height: 440px;
+    }
+
+    .analysis-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+
+    .analysis-table th,
+    .analysis-table td {
+        text-align: left;
+        padding: 0.65rem 0.75rem;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .analysis-table th {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+    }
+
+    .analysis-table td:last-child,
+    .analysis-table th:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .explain-box {
+        background: var(--bg-card-secondary);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 1rem 1.15rem;
+        font-size: 0.86rem;
+        color: var(--text-secondary);
+    }
+
+    .explain-box h3 {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .explain-box ul {
+        padding-left: 1.15rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .explain-box strong {
+        color: var(--text-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analysis-container">
+    <div class="analysis-intro">
+        <h1>Statistical Analysis</h1>
+        <p>
+            Each analysis aggregates observations into <strong>one mean value per sovereign country</strong>
+            over the selected years (both sexes combined), so every country carries equal weight.
+            Hover over any point in a chart to inspect the country.
+        </p>
+    </div>
+
+    <section class="analysis-panel" data-analysis="relationship">
+        <h2>Relationship between two indicators (with confounding control)</h2>
+        <p class="panel-lead">
+            Does a behavioral risk factor or health spending go with higher or lower life expectancy — and does that relationship still hold among countries with the same GDP per capita?
+        </p>
+
+        <form class="analysis-form">
+            <div class="analysis-field">
+                <label for="rel-x">X indicator</label>
+                <select id="rel-x" name="x" data-indicator-select data-default="M_Est_tob_curr_std"></select>
+            </div>
+            <div class="analysis-field">
+                <label for="rel-y">Y indicator</label>
+                <select id="rel-y" name="y" data-indicator-select data-default="WHOSIS_000001"></select>
+            </div>
+            <div class="analysis-field">
+                <label for="rel-control">Control (optional)</label>
+                <select id="rel-control" name="control" data-indicator-select data-allow-empty="true" data-default="NY.GDP.PCAP.CD"></select>
+            </div>
+            <div class="analysis-field">
+                <label for="rel-from">From</label>
+                <input id="rel-from" name="first_year" type="number" min="1990" max="2030" value="{{ first_year }}">
+            </div>
+            <div class="analysis-field">
+                <label for="rel-to">To</label>
+                <input id="rel-to" name="last_year" type="number" min="1990" max="2030" value="{{ last_year }}">
+            </div>
+            <button type="submit" class="analysis-submit">Analyze relationship</button>
+        </form>
+
+        <div class="analysis-status" data-status></div>
+        <div class="analysis-chart" data-chart></div>
+        <table class="analysis-table" data-table></table>
+
+        <div class="explain-box">
+            <h3>How to read these numbers</h3>
+            <ul>
+                <li><strong>Pearson r</strong> (from &minus;1 to +1): measures how closely countries follow a straight line. One extreme country can shift it noticeably.</li>
+                <li><strong>Spearman &rho;</strong> (from &minus;1 to +1): checks whether countries move up or down together in rank order. When &rho; is clearly stronger than r, the relationship is curved or influenced by outliers.</li>
+                <li><strong>Simple slope of y on x (95% CI)</strong>: the average change in y when x increases by 1 unit (for GDP per capita, 1 unit of log10 means 10&times; richer). If the 95% confidence interval does not contain 0, the link is statistically clear.</li>
+                <li><strong>Controlled slope (with control)</strong>: the slope of y on x when comparing countries that have the <em>same</em> value of the control indicator (for example, the same wealth). If the slope shrinks toward 0, much of the simple relationship was due to confounding rather than x itself.</li>
+            </ul>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" src="/static/js/analysis-page.js"></script>
+{% endblock %}

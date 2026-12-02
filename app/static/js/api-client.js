@@ -63,3 +63,7 @@ export function fetchPeriodAverages(query, signal) {
     const code = encodeURIComponent(query.indicatorCode);
     return getJson(`/indicators/${code}/period-averages`, params, signal);
 }
+
+export function fetchRelationship(params, signal) {
+    return getJson("/analysis/relationship", params, signal);
+}

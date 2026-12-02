@@ -46,3 +46,17 @@
   - All 61 tests pass.
 - **Your changes:**
   - Kept Plotly figure generation strictly inside `app/controllers/api/figures.py` so the service layer stays free of presentation logic.
+
+---
+
+## Prompt 4 – Analysis Page Shell, Relationship Form, and Plotly Rendering (Frontend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Create the client-side /analysis page for the relationship analysis: add a shared templating.py module exposing the Plotly.js CDN URL matching the installed Python plotly version, add GET /analysis in analysis_page_controller.py (excluded from OpenAPI), add an Analysis link to base.html, build analysis.html with the relationship form (defaulting to tobacco prevalence vs life expectancy controlled by GDP per capita), results table, and plain-language explanations of each statistic for non-statisticians, and add modular JS files (api-client.js, analysis-model.js, analysis-view.js, analysis-page.js) that call Plotly.react(). Add page shell tests."
+- **Result:**
+  - Created `app/controllers/templating.py`, `app/controllers/analysis_page_controller.py`, `app/templates/analysis.html`, `app/static/js/analysis-model.js`, `app/static/js/analysis-view.js`, `app/static/js/analysis-page.js`, and `tests/test_analysis_page_controller.py`.
+  - Updated `app/main.py`, `app/templates/base.html`, and `app/static/js/api-client.js`.
+  - All 63 tests pass.
+- **Your changes:**
+  - Added light/dark theme adaptation in `analysis-view.js` so Plotly charts stay readable in both light and dark modes matching `base.html`.
