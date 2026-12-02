@@ -60,3 +60,16 @@
   - All 63 tests pass.
 - **Your changes:**
   - Added light/dark theme adaptation in `analysis-view.js` so Plotly charts stay readable in both light and dark modes matching `base.html`.
+
+---
+
+## Prompt 5 – Group Comparison Service, Box Plot, and REST Endpoint (Backend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Add the backend for comparing an indicator across World Bank income groups or geographic regions: define group-comparison domain types, implement AnalysisService.compare_groups() reusing AnalysisRepository.country_means() with per-group n/mean/median and SciPy Mann-Whitney U (2 groups) or Kruskal-Wallis H (3+ groups), add figures.box_plot() with boxpoints='all', expose GET /api/analysis/group-comparison with DTOs in schemas.py, and add service and API tests."
+- **Result:**
+  - Updated `app/domain.py`, `app/services/analysis_service.py`, `app/controllers/api/figures.py`, `app/controllers/api/schemas.py`, `app/controllers/api/analysis_api.py`, `tests/test_analysis_service.py`, and `tests/test_analysis_api.py`.
+  - All 70 tests pass.
+- **Your changes:**
+  - Ordered World Bank income groups from High income down to Low income so the box plot and summary table read naturally from wealthiest to lowest-income countries.

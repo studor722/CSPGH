@@ -10,6 +10,7 @@ from app.services.analysis_service import AnalysisService
 from tests.test_analysis_service import FakeAnalysisRepository
 
 RELATIONSHIP_URL = "/api/analysis/relationship"
+GROUP_COMPARISON_URL = "/api/analysis/group-comparison"
 
 
 @pytest.fixture()
@@ -104,4 +105,39 @@ def test_relationship_rejects_bad_queries(
     analysis_client: TestClient, params: dict, expected_status: int
 ) -> None:
     response = analysis_client.get(RELATIONSHIP_URL, params=params)
+    assert response.status_code == expected_status
+
+
+def test_group_comparison_returns_box_plot_and_test(analysis_client: TestClient) -> None:
+    response = analysis_client.get(
+        GROUP_COMPARISON_URL,
+        params={
+            "indicator": "WHOSIS_000001",
+            "group_by": "income_group",
+            "first_year": 2015,
+            "last_year": 2019,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+
+    assert body["indicator"]["code"] == "WHOSIS_000001"
+    assert body["group_by"] == "income_group"
+    assert body["test"]["name"] == "Mann-Whitney U"
+    assert len(body["groups"]) == 2
+    assert len(body["figure"]["data"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("params", "expected_status"),
+    [
+        ({"indicator": "UNKNOWN"}, 404),
+        ({"indicator": "WHOSIS_000001", "group_by": "invalid"}, 422),
+        ({"indicator": "WHOSIS_000001", "group": ["High income"]}, 422),
+    ],
+)
+def test_group_comparison_rejects_bad_queries(
+    analysis_client: TestClient, params: dict, expected_status: int
+) -> None:
+    response = analysis_client.get(GROUP_COMPARISON_URL, params=params)
     assert response.status_code == expected_status

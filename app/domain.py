@@ -257,3 +257,55 @@ class RelationshipResult:
     points: tuple[RelationshipPoint, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class StatisticalTest:
+    """Result of a statistical hypothesis test (name, test statistic, p-value)."""
+
+    name: str
+    statistic: float
+    p_value: float
+
+
+@dataclass(frozen=True, slots=True)
+class GroupPoint:
+    """One country value belonging to a group in a group-comparison chart."""
+
+    country_iso3: str
+    country_name: str
+    value: float
+
+
+@dataclass(frozen=True, slots=True)
+class GroupSummary:
+    """Summary statistics (n, mean, median) and country points for one group."""
+
+    group: str
+    n: int
+    mean: float
+    median: float
+    points: tuple[GroupPoint, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class GroupComparisonQuery:
+    """Parameters for comparing an indicator across income groups or regions."""
+
+    indicator_code: str
+    group_by: str
+    groups: tuple[str, ...]
+    first_year: int
+    last_year: int
+
+
+@dataclass(frozen=True, slots=True)
+class GroupComparisonResult:
+    """Complete group-comparison result with per-group summaries and rank-based test."""
+
+    indicator: IndicatorInfo
+    group_by: str
+    first_year: int
+    last_year: int
+    groups: tuple[GroupSummary, ...]
+    test: StatisticalTest
+
+

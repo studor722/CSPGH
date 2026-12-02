@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import numpy as np
 import pytest
 
-from app.domain import CountryValue, IndicatorInfo, RelationshipQuery
+from app.domain import CountryValue, GroupComparisonQuery, IndicatorInfo, RelationshipQuery
 from app.errors import InvalidQueryError, UnknownIndicatorError
 from app.models import Sex
 from app.services.analysis_service import AnalysisService
@@ -162,3 +162,73 @@ def test_relationship_validation_errors() -> None:
 
     with pytest.raises(InvalidQueryError, match="At least"):
         service.relationship(RelationshipQuery("X", "Y", 2015, 2019))
+
+
+def _group_values(group: str, values: list[float], *, by: str = "income_group") -> list[CountryValue]:
+    return [
+        CountryValue(
+            country_iso3=f"{group[:2].upper()}{idx}",
+            country_name=f"{group} {idx}",
+            region=group if by == "region" else "Region",
+            income_group=group if by == "income_group" else "High income",
+            indicator_code="LE",
+            value=val,
+        )
+        for idx, val in enumerate(values)
+    ]
+
+
+def test_compare_two_clearly_different_groups_uses_mann_whitney() -> None:
+    means = _group_values("High income", [80, 81, 82, 83, 84]) + _group_values(
+        "Low income", [60, 61, 62, 63, 64]
+    )
+    service = AnalysisService(FakeAnalysisRepository(means))
+    result = service.compare_groups(
+        GroupComparisonQuery("LE", "income_group", ("High income", "Low income"), 2015, 2019)
+    )
+
+    assert result.test.name == "Mann-Whitney U"
+    assert result.test.p_value < 0.05
+    high = result.groups[0]
+    assert (high.group, high.n, high.mean, high.median) == ("High income", 5, 82.0, 82.0)
+
+
+def test_compare_three_groups_uses_kruskal_wallis() -> None:
+    means = (
+        _group_values("High income", [80, 81, 82, 83])
+        + _group_values("Upper middle income", [72, 73, 74, 75])
+        + _group_values("Low income", [58, 59, 60, 61])
+    )
+    service = AnalysisService(FakeAnalysisRepository(means))
+    result = service.compare_groups(
+        GroupComparisonQuery("LE", "income_group", (), 2015, 2019)
+    )
+
+    assert result.test.name == "Kruskal-Wallis H"
+    assert result.test.p_value < 0.05
+    assert [g.group for g in result.groups] == [
+        "High income",
+        "Upper middle income",
+        "Low income",
+    ]
+
+
+def test_compare_groups_validation_errors() -> None:
+    means = _group_values("High income", [80, 81]) + _group_values("Low income", [60, 61, 62])
+    service = AnalysisService(FakeAnalysisRepository(means))
+
+    with pytest.raises(UnknownIndicatorError):
+        service.compare_groups(GroupComparisonQuery("MISSING", "income_group", (), 2015, 2019))
+
+    with pytest.raises(InvalidQueryError, match="group_by"):
+        service.compare_groups(GroupComparisonQuery("LE", "continent", (), 2015, 2019))
+
+    with pytest.raises(InvalidQueryError, match="at least 2"):
+        service.compare_groups(
+            GroupComparisonQuery("LE", "income_group", ("High income",), 2015, 2019)
+        )
+
+    with pytest.raises(InvalidQueryError, match="fewer than 3"):
+        service.compare_groups(
+            GroupComparisonQuery("LE", "income_group", ("High income", "Low income"), 2015, 2019)
+        )

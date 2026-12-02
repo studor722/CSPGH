@@ -1,6 +1,8 @@
 """Statistical analysis service: relationships between indicators and confounding control."""
 
+from collections import defaultdict
 from collections.abc import Sequence
+from statistics import mean, median
 from typing import Protocol
 
 import pandas as pd
@@ -10,11 +12,16 @@ from statsmodels.regression.linear_model import RegressionResultsWrapper
 
 from app.domain import (
     CountryValue,
+    GroupComparisonQuery,
+    GroupComparisonResult,
+    GroupPoint,
+    GroupSummary,
     IndicatorInfo,
     RelationshipPoint,
     RelationshipQuery,
     RelationshipResult,
     SlopeEstimate,
+    StatisticalTest,
 )
 from app.errors import InvalidQueryError, UnknownIndicatorError
 from app.models import Sex
@@ -23,6 +30,16 @@ from app.services.analysis_table import LOG10_INDICATORS, analysis_table, log10
 DEFAULT_FIRST_YEAR = 2015
 DEFAULT_LAST_YEAR = 2019
 MIN_COUNTRIES = 5
+MIN_GROUP_SIZE = 3
+MIN_GROUPS = 2
+VALID_GROUP_BY = frozenset({"income_group", "region"})
+
+_INCOME_GROUP_ORDER = {
+    "High income": 0,
+    "Upper middle income": 1,
+    "Lower middle income": 2,
+    "Low income": 3,
+}
 
 
 class AnalysisDataRepository(Protocol):
@@ -47,6 +64,27 @@ def _coefficient(fit: RegressionResultsWrapper, name: str) -> SlopeEstimate:
         ci_low=float(ci_low),
         ci_high=float(ci_high),
     )
+
+
+def _group_test(values_per_group: list[list[float]]) -> StatisticalTest:
+    """Mann-Whitney U compares two groups; Kruskal-Wallis H, three or more."""
+    if len(values_per_group) == 2:
+        result = stats.mannwhitneyu(*values_per_group)
+        name = "Mann-Whitney U"
+    else:
+        result = stats.kruskal(*values_per_group)
+        name = "Kruskal-Wallis H"
+    return StatisticalTest(
+        name=name,
+        statistic=float(result.statistic),
+        p_value=float(result.pvalue),
+    )
+
+
+def _group_sort_key(group_by: str, name: str) -> tuple[int, str]:
+    if group_by == "income_group":
+        return (_INCOME_GROUP_ORDER.get(name, 99), name)
+    return (0, name)
 
 
 class AnalysisService:
@@ -153,4 +191,80 @@ class AnalysisService:
                 _coefficient(controlled_fit, "x") if controlled_fit is not None else None
             ),
             points=points,
+        )
+
+    def compare_groups(self, query: GroupComparisonQuery) -> GroupComparisonResult:
+        """Compare an indicator across income groups or regions using a rank-based test."""
+        if query.first_year > query.last_year:
+            raise InvalidQueryError(
+                f"first_year {query.first_year} is after last_year {query.last_year}"
+            )
+        if query.group_by not in VALID_GROUP_BY:
+            raise InvalidQueryError(
+                f"group_by must be one of {sorted(VALID_GROUP_BY)}, got {query.group_by!r}"
+            )
+        if query.groups and len(query.groups) < MIN_GROUPS:
+            raise InvalidQueryError(
+                f"Select at least {MIN_GROUPS} groups to compare"
+            )
+
+        indicator = self._require_indicator(query.indicator_code)
+        rows = self._repository.country_means(
+            (query.indicator_code,), query.first_year, query.last_year
+        )
+
+        grouped: dict[str, list[GroupPoint]] = defaultdict(list)
+        for row in rows:
+            label = row.income_group if query.group_by == "income_group" else row.region
+            if not label:
+                continue
+            grouped[label].append(
+                GroupPoint(
+                    country_iso3=row.country_iso3,
+                    country_name=row.country_name,
+                    value=row.value,
+                )
+            )
+
+        if query.groups:
+            selected_names = list(query.groups)
+            for name in selected_names:
+                if len(grouped.get(name, ())) < MIN_GROUP_SIZE:
+                    raise InvalidQueryError(
+                        f"Group {name!r} has fewer than {MIN_GROUP_SIZE} countries with data"
+                    )
+        else:
+            selected_names = sorted(
+                (name for name, pts in grouped.items() if len(pts) >= MIN_GROUP_SIZE),
+                key=lambda name: _group_sort_key(query.group_by, name),
+            )
+            if len(selected_names) < MIN_GROUPS:
+                raise InvalidQueryError(
+                    f"At least {MIN_GROUPS} groups with {MIN_GROUP_SIZE}+ countries are required"
+                )
+
+        summaries: list[GroupSummary] = []
+        values_per_group: list[list[float]] = []
+        for name in selected_names:
+            pts = tuple(grouped[name])
+            vals = [p.value for p in pts]
+            values_per_group.append(vals)
+            summaries.append(
+                GroupSummary(
+                    group=name,
+                    n=len(vals),
+                    mean=float(mean(vals)),
+                    median=float(median(vals)),
+                    points=pts,
+                )
+            )
+
+        test = _group_test(values_per_group)
+        return GroupComparisonResult(
+            indicator=indicator,
+            group_by=query.group_by,
+            first_year=query.first_year,
+            last_year=query.last_year,
+            groups=tuple(summaries),
+            test=test,
         )

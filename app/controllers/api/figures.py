@@ -5,7 +5,7 @@ from typing import Any
 
 import plotly.graph_objects as go
 
-from app.domain import IndicatorInfo, RelationshipResult
+from app.domain import GroupComparisonResult, IndicatorInfo, RelationshipResult
 
 _BASE_LAYOUT: dict[str, Any] = {
     "paper_bgcolor": "rgba(0,0,0,0)",
@@ -74,6 +74,40 @@ def scatter_with_line(result: RelationshipResult) -> dict[str, Any]:
         },
         yaxis={
             "title": _axis_label(result.y_indicator, result.y_log10),
+            "gridcolor": "rgba(148, 163, 184, 0.15)",
+            "zerolinecolor": "rgba(148, 163, 184, 0.25)",
+        },
+        height=440,
+    )
+    return fig.to_dict()
+
+
+def box_plot(comparison: GroupComparisonResult) -> dict[str, Any]:
+    """Build a Plotly box plot with one trace per group and every country shown as a point."""
+    fig = go.Figure()
+    for summary in comparison.groups:
+        fig.add_trace(
+            go.Box(
+                y=[p.value for p in summary.points],
+                text=[p.country_name for p in summary.points],
+                name=summary.group,
+                boxpoints="all",
+                jitter=0.35,
+                pointpos=0,
+                boxmean=True,
+                marker={"size": 5, "opacity": 0.75},
+                hovertemplate="<b>%{text}</b><br>%{y:.2f}<extra>%{fullData.name}</extra>",
+            )
+        )
+
+    fig.update_layout(
+        **_BASE_LAYOUT,
+        showlegend=False,
+        xaxis={
+            "gridcolor": "rgba(148, 163, 184, 0.15)",
+        },
+        yaxis={
+            "title": _axis_label(comparison.indicator, False),
             "gridcolor": "rgba(148, 163, 184, 0.15)",
             "zerolinecolor": "rgba(148, 163, 184, 0.25)",
         },

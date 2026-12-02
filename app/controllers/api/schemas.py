@@ -8,12 +8,15 @@ from pydantic import BaseModel
 from app.domain import (
     CountrySeries,
     CountrySummary,
+    GroupComparisonResult,
+    GroupSummary,
     IndicatorInfo,
     IndicatorSummary,
     Period,
     PeriodAverageReport,
     RelationshipResult,
     SlopeEstimate,
+    StatisticalTest,
 )
 
 
@@ -161,5 +164,61 @@ class RelationshipResponse(BaseModel):
                 if result.controlled_slope is not None
                 else None
             ),
+            figure=figure,
+        )
+
+
+class StatisticalTestResponse(BaseModel):
+    """Rank-based hypothesis test summary."""
+
+    name: str
+    statistic: float
+    p_value: float
+
+    @classmethod
+    def from_domain(cls, test: StatisticalTest) -> "StatisticalTestResponse":
+        return cls(name=test.name, statistic=test.statistic, p_value=test.p_value)
+
+
+class GroupSummaryResponse(BaseModel):
+    """Per-group country count, mean, and median."""
+
+    group: str
+    n: int
+    mean: float
+    median: float
+
+    @classmethod
+    def from_domain(cls, summary: GroupSummary) -> "GroupSummaryResponse":
+        return cls(
+            group=summary.group,
+            n=summary.n,
+            mean=summary.mean,
+            median=summary.median,
+        )
+
+
+class GroupComparisonResponse(BaseModel):
+    """Response payload for /api/analysis/group-comparison."""
+
+    indicator: IndicatorDetailResponse
+    group_by: str
+    first_year: int
+    last_year: int
+    groups: list[GroupSummaryResponse]
+    test: StatisticalTestResponse
+    figure: dict[str, Any]
+
+    @classmethod
+    def from_domain(
+        cls, result: GroupComparisonResult, figure: dict[str, Any]
+    ) -> "GroupComparisonResponse":
+        return cls(
+            indicator=IndicatorDetailResponse.from_domain(result.indicator),
+            group_by=result.group_by,
+            first_year=result.first_year,
+            last_year=result.last_year,
+            groups=[GroupSummaryResponse.from_domain(g) for g in result.groups],
+            test=StatisticalTestResponse.from_domain(result.test),
             figure=figure,
         )
