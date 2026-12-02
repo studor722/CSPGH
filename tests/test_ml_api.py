@@ -64,6 +64,7 @@ def test_evaluate_minimal_request_uses_defaults(ml_client: TestClient) -> None:
         ({"algorithm": "knn", "parameters": {"n_neighbors": 0}}, 422),  # service: ParameterSpec
         ({"algorithm": "knn", "test_size": 0.9}, 422),  # Pydantic range check
         ({"algorithm": "knn", "validation": "kfold"}, 422),  # Pydantic literal check
+        ({"algorithm": "dummy", "validation": "nested"}, 422),  # service: no tunable param
     ],
 )
 def test_bad_requests_are_rejected(

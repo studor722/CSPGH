@@ -6,7 +6,13 @@ import time
 from typing import Protocol
 
 import pandas as pd
-from sklearn.model_selection import LeaveOneOut, cross_val_predict, train_test_split
+from sklearn.model_selection import (
+    GridSearchCV,
+    LeaveOneOut,
+    StratifiedKFold,
+    cross_val_predict,
+    train_test_split,
+)
 from sklearn.pipeline import Pipeline
 
 from app.domain import (
@@ -32,8 +38,10 @@ DEFAULT_FEATURES: tuple[str, ...] = (
     "SP.DYN.IMRT.IN",
 )
 VALID_IMPUTERS = frozenset({"median", "mean"})
-VALID_VALIDATIONS = frozenset({"holdout", "loo"})
+VALID_VALIDATIONS = frozenset({"holdout", "loo", "nested"})
+VALID_SCORINGS = frozenset({"accuracy", "recall", "balanced_accuracy"})
 MIN_COUNTRIES = 10
+USE_ALL_PROCESSORS = -1
 
 
 class ClassificationDataRepository(Protocol):
@@ -82,6 +90,64 @@ def _holdout(
 def _leave_one_out(pipeline: Pipeline, X: pd.DataFrame, y: pd.Series) -> _Outcome:
     predicted = cross_val_predict(pipeline, X, y, cv=LeaveOneOut())
     return _Outcome(actual=y, predicted=pd.Series(predicted, index=y.index))
+
+
+def _values_to_try(
+    algorithm: Algorithm, request: ClassificationRequest
+) -> list[int | float | str]:
+    if not algorithm.tuned_parameter:
+        raise InvalidQueryError(
+            f"Algorithm {algorithm.key!r} has no tunable parameter for nested cross-validation"
+        )
+    spec = next(p for p in algorithm.parameters if p.name == algorithm.tuned_parameter)
+    raw_values = request.tuning_values or algorithm.default_tuning_values
+    if len(raw_values) < 2:
+        raise InvalidQueryError("Provide at least two candidate values to tune")
+    return [spec.parse(v) for v in raw_values]
+
+
+def _without_prefix(params: dict[str, object]) -> dict[str, int | float | str]:
+    return {
+        key.removeprefix("model__"): value  # type: ignore[misc]
+        for key, value in params.items()
+    }
+
+
+def _tuned(
+    pipeline: Pipeline, algorithm: Algorithm, request: ClassificationRequest
+) -> GridSearchCV:
+    inner_cv = StratifiedKFold(
+        n_splits=request.inner_folds,
+        shuffle=True,
+        random_state=request.random_state,
+    )
+    return GridSearchCV(
+        pipeline,
+        param_grid={
+            f"model__{algorithm.tuned_parameter}": _values_to_try(algorithm, request)
+        },
+        scoring=request.scoring,
+        cv=inner_cv,
+    )
+
+
+def _nested(
+    pipeline: Pipeline,
+    algorithm: Algorithm,
+    X: pd.DataFrame,
+    y: pd.Series,
+    request: ClassificationRequest,
+) -> _Outcome:
+    tuned = _tuned(pipeline, algorithm, request)
+    predicted = cross_val_predict(
+        tuned, X, y, cv=LeaveOneOut(), n_jobs=USE_ALL_PROCESSORS
+    )
+    best_parameters = _without_prefix(tuned.fit(X, y).best_params_)
+    return _Outcome(
+        actual=y,
+        predicted=pd.Series(predicted, index=y.index),
+        best_parameters=best_parameters,
+    )
 
 
 class ClassificationService:
@@ -142,6 +208,12 @@ class ClassificationService:
             raise InvalidQueryError(
                 f"validation must be one of {sorted(VALID_VALIDATIONS)}"
             )
+        if request.scoring not in VALID_SCORINGS:
+            raise InvalidQueryError(
+                f"scoring must be one of {sorted(VALID_SCORINGS)}"
+            )
+        if not (2 <= request.inner_folds <= 10):
+            raise InvalidQueryError("inner_folds must be between 2 and 10")
         if not (0.05 <= request.test_size <= 0.5):
             raise InvalidQueryError("test_size must be between 0.05 and 0.5")
 
@@ -159,8 +231,10 @@ class ClassificationService:
 
         if request.validation == "holdout":
             outcome = _holdout(pipeline, X, y, request)
-        else:
+        elif request.validation == "loo":
             outcome = _leave_one_out(pipeline, X, y)
+        else:
+            outcome = _nested(pipeline, algorithm, X, y, request)
 
         duration_ms = int((time.perf_counter() - started) * 1000)
         metrics = binary_metrics(outcome.actual.tolist(), outcome.predicted.tolist())

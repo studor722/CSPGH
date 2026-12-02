@@ -155,3 +155,16 @@
   - All 84 tests pass.
 - **Your changes:**
   - Highlighted only the settings that differ between ticked runs in `classification-model.js` (`changedSettings`) so changing one hyperparameter at a time stands out visually.
+
+---
+
+## Prompt 10 – Nested Cross-Validation with GridSearchCV (Backend Extension)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Extend ClassificationService and the ML REST API to support nested cross-validation (validation='nested'): add inner_folds, scoring (accuracy, recall, balanced_accuracy), and tuning_values to ClassificationRequest and ClassificationRequestBody; implement _nested() using LeaveOneOut() as the outer loop with n_jobs=-1 and GridSearchCV with StratifiedKFold as the inner loop to tune n_neighbors (KNN) or C (SVM) honestly, returning best_parameters tuned on all countries; reject nested CV for the dummy baseline; and add service and API tests."
+- **Result:**
+  - Updated `app/domain.py`, `app/services/classification_service.py`, `app/controllers/api/schemas.py`, `tests/test_classification_service.py`, and `tests/test_ml_api.py`.
+  - All 86 tests pass.
+- **Your changes:**
+  - Parallelized the outer Leave-One-Out loop (`n_jobs=-1`) rather than the inner search so worker processes are spawned once per request.

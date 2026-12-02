@@ -322,6 +322,9 @@ class ClassificationRequest:
     test_size: float = 0.2
     random_state: int = 42
     stratify: bool = True
+    inner_folds: int = 5
+    scoring: str = "accuracy"
+    tuning_values: tuple[int | float | str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

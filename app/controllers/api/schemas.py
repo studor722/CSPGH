@@ -284,10 +284,13 @@ class ClassificationRequestBody(BaseModel):
     threshold: float = Field(default=4.0, ge=-10.0, le=30.0)
     imputer_strategy: Literal["median", "mean"] = "median"
     scale: bool = True
-    validation: Literal["holdout", "loo"] = "holdout"
+    validation: Literal["holdout", "loo", "nested"] = "holdout"
     test_size: float = Field(default=0.2, ge=0.05, le=0.5)
     random_state: int = Field(default=42, ge=0, le=1_000_000)
     stratify: bool = True
+    inner_folds: int = Field(default=5, ge=2, le=10)
+    scoring: Literal["accuracy", "recall", "balanced_accuracy"] = "accuracy"
+    tuning_values: list[int | float | str] = Field(default_factory=list)
 
     def to_domain(self) -> ClassificationRequest:
         return ClassificationRequest(
@@ -300,6 +303,9 @@ class ClassificationRequestBody(BaseModel):
             test_size=self.test_size,
             random_state=self.random_state,
             stratify=self.stratify,
+            inner_folds=self.inner_folds,
+            scoring=self.scoring,
+            tuning_values=tuple(self.tuning_values),
         )
 
 

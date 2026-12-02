@@ -72,3 +72,23 @@ def test_classification_service_rejects_bad_requests(
 
     with pytest.raises(InvalidQueryError, match="only one class"):
         _evaluate(service, algorithm="knn", threshold=50.0)
+
+
+def test_nested_cv_tunes_knn_and_rejects_baseline(service: ClassificationService) -> None:
+    result = service.evaluate(
+        ClassificationRequest(
+            algorithm="knn",
+            parameters={},
+            validation="nested",
+            inner_folds=3,
+            scoring="balanced_accuracy",
+            tuning_values=(1, 3, 5, 7),
+        )
+    )
+    assert result.n_evaluated == 180
+    assert result.best_parameters is not None
+    assert result.best_parameters["n_neighbors"] in (1, 3, 5, 7)
+    assert result.accuracy is not None and result.accuracy > 0.7
+
+    with pytest.raises(InvalidQueryError, match="no tunable parameter"):
+        _evaluate(service, algorithm="dummy", validation="nested")
