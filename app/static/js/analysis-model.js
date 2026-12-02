@@ -39,3 +39,17 @@ export function relationshipTable(answer) {
         rows,
     };
 }
+
+export function groupComparisonTable(answer) {
+    const groupHeader = answer.group_by === "income_group" ? "Income group" : "Region";
+    return {
+        summary: `${answer.test.name} = ${formatNumber(answer.test.statistic, 2)}, ${formatPValue(answer.test.p_value)} (${answer.first_year}–${answer.last_year}).`,
+        headers: [groupHeader, "Countries", "Mean", "Median"],
+        rows: answer.groups.map((g) => [
+            g.group,
+            String(g.n),
+            formatNumber(g.mean, 2),
+            formatNumber(g.median, 2),
+        ]),
+    };
+}

@@ -67,3 +67,7 @@ export function fetchPeriodAverages(query, signal) {
 export function fetchRelationship(params, signal) {
     return getJson("/analysis/relationship", params, signal);
 }
+
+export function fetchGroupComparison(params, signal) {
+    return getJson("/analysis/group-comparison", params, signal);
+}

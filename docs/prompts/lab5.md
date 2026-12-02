@@ -73,3 +73,43 @@
   - All 70 tests pass.
 - **Your changes:**
   - Ordered World Bank income groups from High income down to Low income so the box plot and summary table read naturally from wealthiest to lowest-income countries.
+
+---
+
+## Prompt 4 – Analysis Page Shell, Relationship Form, and Plotly Rendering (Frontend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Create the client-side /analysis page for the relationship analysis: add a shared templating.py module exposing the Plotly.js CDN URL matching the installed Python plotly version, add GET /analysis in analysis_page_controller.py (excluded from OpenAPI), add an Analysis link to base.html, build analysis.html with the relationship form (defaulting to tobacco prevalence vs life expectancy controlled by GDP per capita), results table, and plain-language explanations of each statistic for non-statisticians, and add modular JS files (api-client.js, analysis-model.js, analysis-view.js, analysis-page.js) that call Plotly.react(). Add page shell tests."
+- **Result:**
+  - Created `app/controllers/templating.py`, `app/controllers/analysis_page_controller.py`, `app/templates/analysis.html`, `app/static/js/analysis-model.js`, `app/static/js/analysis-view.js`, `app/static/js/analysis-page.js`, and `tests/test_analysis_page_controller.py`.
+  - Updated `app/main.py`, `app/templates/base.html`, and `app/static/js/api-client.js`.
+  - All 63 tests pass.
+- **Your changes:**
+  - Added light/dark theme adaptation in `analysis-view.js` so Plotly charts stay readable in both light and dark modes matching `base.html`.
+
+---
+
+## Prompt 5 – Group Comparison Service, Box Plot, and REST Endpoint (Backend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Add the backend for comparing an indicator across World Bank income groups or geographic regions: define group-comparison domain types, implement AnalysisService.compare_groups() reusing AnalysisRepository.country_means() with per-group n/mean/median and SciPy Mann-Whitney U (2 groups) or Kruskal-Wallis H (3+ groups), add figures.box_plot() with boxpoints='all', expose GET /api/analysis/group-comparison with DTOs in schemas.py, and add service and API tests."
+- **Result:**
+  - Updated `app/domain.py`, `app/services/analysis_service.py`, `app/controllers/api/figures.py`, `app/controllers/api/schemas.py`, `app/controllers/api/analysis_api.py`, `tests/test_analysis_service.py`, and `tests/test_analysis_api.py`.
+  - All 70 tests pass.
+- **Your changes:**
+  - Ordered World Bank income groups from High income down to Low income so the box plot and summary table read naturally from wealthiest to lowest-income countries.
+
+---
+
+## Prompt 6 – Group Comparison Section on the Analysis Page (Frontend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Add the group comparison panel to /analysis: add a second <section data-analysis='groups'> in analysis.html with indicator, group_by (income_group or region), and year inputs plus plain-language explanations of rank-based tests, p-values, and mean vs. median; add fetchGroupComparison() in api-client.js, groupComparisonTable() in analysis-model.js, register it in analysis-page.js, and extend test_analysis_page_controller.py."
+- **Result:**
+  - Updated `app/templates/analysis.html`, `app/static/js/api-client.js`, `app/static/js/analysis-model.js`, `app/static/js/analysis-page.js`, and `tests/test_analysis_page_controller.py`.
+  - All 70 tests pass.
+- **Your changes:**
+  - Reused the existing `AnalysisView` and `ANALYSES` dispatch table so no chart-rendering or form-handling code had to be duplicated.

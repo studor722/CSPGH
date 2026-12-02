@@ -226,6 +226,49 @@
             </ul>
         </div>
     </section>
+
+    <section class="analysis-panel" data-analysis="groups">
+        <h2>Compare income groups or regions</h2>
+        <p class="panel-lead">
+            Are life expectancy or behavioral risk factors genuinely different across World Bank income groups or geographic regions, or could the gap be random noise?
+        </p>
+
+        <form class="analysis-form">
+            <div class="analysis-field">
+                <label for="grp-indicator">Indicator</label>
+                <select id="grp-indicator" name="indicator" data-indicator-select data-default="WHOSIS_000001"></select>
+            </div>
+            <div class="analysis-field">
+                <label for="grp-by">Group countries by</label>
+                <select id="grp-by" name="group_by">
+                    <option value="income_group" selected>World Bank income group</option>
+                    <option value="region">Geographic region</option>
+                </select>
+            </div>
+            <div class="analysis-field">
+                <label for="grp-from">From</label>
+                <input id="grp-from" name="first_year" type="number" min="1990" max="2030" value="{{ first_year }}">
+            </div>
+            <div class="analysis-field">
+                <label for="grp-to">To</label>
+                <input id="grp-to" name="last_year" type="number" min="1990" max="2030" value="{{ last_year }}">
+            </div>
+            <button type="submit" class="analysis-submit">Compare groups</button>
+        </form>
+
+        <div class="analysis-status" data-status></div>
+        <div class="analysis-chart" data-chart></div>
+        <table class="analysis-table" data-table></table>
+
+        <div class="explain-box">
+            <h3>How to read these numbers</h3>
+            <ul>
+                <li><strong>Rank-based test (Mann&ndash;Whitney U / Kruskal&ndash;Wallis H)</strong>: ranks all countries from lowest to highest without assuming a bell-curve distribution, then checks whether some groups systematically sit higher in the rankings.</li>
+                <li><strong>p-value</strong>: the chance of seeing differences at least this large if all groups actually came from the same distribution. Below 0.05 is the usual threshold for a real difference.</li>
+                <li><strong>Mean vs. Median</strong>: each group shows its average (mean) and middle country (median). When they are far apart, a few extreme countries are skewing the average and the median is the safer summary.</li>
+            </ul>
+        </div>
+    </section>
 </div>
 {% endblock %}
 

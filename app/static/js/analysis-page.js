@@ -1,13 +1,17 @@
 // Page controller orchestrating all statistical analysis panels on /analysis.
 
-import { fetchIndicators, fetchRelationship } from "./api-client.js";
-import { relationshipTable } from "./analysis-model.js";
+import { fetchGroupComparison, fetchIndicators, fetchRelationship } from "./api-client.js";
+import { groupComparisonTable, relationshipTable } from "./analysis-model.js";
 import { AnalysisView } from "./analysis-view.js";
 
 const ANALYSES = {
     relationship: {
         fetch: fetchRelationship,
         toTable: relationshipTable,
+    },
+    groups: {
+        fetch: fetchGroupComparison,
+        toTable: groupComparisonTable,
     },
 };
 
