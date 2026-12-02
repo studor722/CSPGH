@@ -1,23 +1,27 @@
 """Pydantic Data Transfer Objects (DTOs) defining the public REST API contract."""
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.domain import (
+    ClassificationRequest,
+    ClassificationResult,
     CountrySeries,
     CountrySummary,
     GroupComparisonResult,
     GroupSummary,
     IndicatorInfo,
     IndicatorSummary,
+    MisclassifiedCountry,
     Period,
     PeriodAverageReport,
     RelationshipResult,
     SlopeEstimate,
     StatisticalTest,
 )
+from app.ml.algorithms import Algorithm, ParameterSpec
 
 
 def _to_number(value: Decimal | None) -> float | None:
@@ -221,4 +225,165 @@ class GroupComparisonResponse(BaseModel):
             groups=[GroupSummaryResponse.from_domain(g) for g in result.groups],
             test=StatisticalTestResponse.from_domain(result.test),
             figure=figure,
+        )
+
+
+class ParameterSpecResponse(BaseModel):
+    """Metadata describing one algorithm hyperparameter for dynamic UI controls."""
+
+    name: str
+    label: str
+    kind: Literal["int", "float", "choice"]
+    default: int | float | str
+    help: str
+    minimum: float | None = None
+    maximum: float | None = None
+    choices: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def from_spec(cls, spec: ParameterSpec) -> "ParameterSpecResponse":
+        return cls(
+            name=spec.name,
+            label=spec.label,
+            kind=spec.kind,
+            default=spec.default,
+            help=spec.help,
+            minimum=spec.minimum,
+            maximum=spec.maximum,
+            choices=list(spec.choices),
+        )
+
+
+class AlgorithmResponse(BaseModel):
+    """Public metadata for one available classification algorithm."""
+
+    key: str
+    label: str
+    description: str
+    parameters: list[ParameterSpecResponse]
+    tuned_parameter: str | None = None
+    default_tuning_values: list[int | float | str] = Field(default_factory=list)
+
+    @classmethod
+    def from_algorithm(cls, algorithm: Algorithm) -> "AlgorithmResponse":
+        return cls(
+            key=algorithm.key,
+            label=algorithm.label,
+            description=algorithm.description,
+            parameters=[ParameterSpecResponse.from_spec(p) for p in algorithm.parameters],
+            tuned_parameter=algorithm.tuned_parameter,
+            default_tuning_values=list(algorithm.default_tuning_values),
+        )
+
+
+class ClassificationRequestBody(BaseModel):
+    """JSON body accepted by POST /api/ml/classification/evaluations."""
+
+    algorithm: str
+    parameters: dict[str, int | float | str] = Field(default_factory=dict)
+    threshold: float = Field(default=4.0, ge=-10.0, le=30.0)
+    imputer_strategy: Literal["median", "mean"] = "median"
+    scale: bool = True
+    validation: Literal["holdout", "loo"] = "holdout"
+    test_size: float = Field(default=0.2, ge=0.05, le=0.5)
+    random_state: int = Field(default=42, ge=0, le=1_000_000)
+    stratify: bool = True
+
+    def to_domain(self) -> ClassificationRequest:
+        return ClassificationRequest(
+            algorithm=self.algorithm.strip(),
+            parameters=dict(self.parameters),
+            threshold=self.threshold,
+            imputer_strategy=self.imputer_strategy,
+            scale=self.scale,
+            validation=self.validation,
+            test_size=self.test_size,
+            random_state=self.random_state,
+            stratify=self.stratify,
+        )
+
+
+class MisclassifiedCountryResponse(BaseModel):
+    """One misclassified country returned in an evaluation."""
+
+    country_iso3: str
+    country_name: str
+    actual: int
+    predicted: int
+
+    @classmethod
+    def from_domain(cls, item: MisclassifiedCountry) -> "MisclassifiedCountryResponse":
+        return cls(
+            country_iso3=item.country_iso3,
+            country_name=item.country_name,
+            actual=item.actual,
+            predicted=item.predicted,
+        )
+
+
+class ClassificationMetricsResponse(BaseModel):
+    """Confusion matrix counts and derived binary metrics."""
+
+    tp: int
+    tn: int
+    fp: int
+    fn: int
+    sensitivity: float | None
+    specificity: float | None
+    precision: float | None
+    npv: float | None
+    accuracy: float | None
+
+
+class ClassificationResponse(BaseModel):
+    """Response payload for POST /api/ml/classification/evaluations."""
+
+    algorithm_key: str
+    algorithm_label: str
+    parameters: dict[str, int | float | str]
+    validation: str
+    threshold: float
+    imputer_strategy: str
+    scale: bool
+    feature_codes: list[str]
+    n_total: int
+    n_evaluated: int
+    n_positive: int
+    metrics: ClassificationMetricsResponse
+    duration_ms: int
+    misclassified: list[MisclassifiedCountryResponse]
+    best_parameters: dict[str, int | float | str] | None = None
+
+    @classmethod
+    def from_domain(cls, result: ClassificationResult) -> "ClassificationResponse":
+        return cls(
+            algorithm_key=result.algorithm_key,
+            algorithm_label=result.algorithm_label,
+            parameters=dict(result.parameters),
+            validation=result.validation,
+            threshold=result.threshold,
+            imputer_strategy=result.imputer_strategy,
+            scale=result.scale,
+            feature_codes=list(result.feature_codes),
+            n_total=result.n_total,
+            n_evaluated=result.n_evaluated,
+            n_positive=result.n_positive,
+            metrics=ClassificationMetricsResponse(
+                tp=result.tp,
+                tn=result.tn,
+                fp=result.fp,
+                fn=result.fn,
+                sensitivity=result.sensitivity,
+                specificity=result.specificity,
+                precision=result.precision,
+                npv=result.npv,
+                accuracy=result.accuracy,
+            ),
+            duration_ms=result.duration_ms,
+            misclassified=[
+                MisclassifiedCountryResponse.from_domain(m) for m in result.misclassified
+            ],
+            best_parameters=(
+                dict(result.best_parameters) if result.best_parameters is not None else None
+            ),
         )

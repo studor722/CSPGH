@@ -127,3 +127,17 @@
   - All 76 tests pass; both KNN and SVM beat the baseline on Leave-One-Out.
 - **Your changes:**
   - Included ~5% missingness in `tests/synthetic_countries.py` so the tests verify that `SimpleImputer` runs inside the pipeline rather than failing on incomplete countries.
+
+---
+
+## Prompt 8 – Machine Learning REST Endpoints and Validation Tests (Backend)
+- **Tool and model:** Gemini 4 Neon (Medium)
+- **Date:** 2026-12-02
+- **Prompt:**
+  > "Expose GET /api/ml/algorithms and POST /api/ml/classification/evaluations in app/controllers/api/ml_api.py with Pydantic schemas in schemas.py (validating fixed ranges and literals before the service runs, while delegating algorithm-specific parameter checks to the service), wire get_classification_service in dependencies.py, register ml_api.router in main.py, and add API tests covering algorithm metadata, default evaluation requests, and 404/422 error responses."
+- **Result:**
+  - Created `app/controllers/api/ml_api.py` and `tests/test_ml_api.py`.
+  - Updated `app/controllers/api/schemas.py`, `app/dependencies.py`, and `app/main.py`.
+  - All 82 tests pass.
+- **Your changes:**
+  - Used a synchronous `def` route for `POST /api/ml/classification/evaluations` so FastAPI executes CPU-bound scikit-learn evaluations in its worker thread pool without blocking other requests.

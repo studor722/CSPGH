@@ -15,6 +15,7 @@ from app.controllers.api import (
     API_DOCS_URL,
     API_OPENAPI_URL,
     analysis_api,
+    ml_api,
     period_average_api,
     reference_data_api,
 )
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     application.include_router(reference_data_api.router)
     application.include_router(period_average_api.router)
     application.include_router(analysis_api.router)
+    application.include_router(ml_api.router)
     application.include_router(api_controller.router)
     return application
 
