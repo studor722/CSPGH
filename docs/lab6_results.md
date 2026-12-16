@@ -29,6 +29,8 @@ Evaluated on `test_year = 2023` (`n_test = 215` countries), forecasting `2024`:
 
 **Best run:** The default Random Forest (`lags=3, trees=300, max_depth=0, min_samples_leaf=5`) achieved the lowest MAE (**0.7715 years**), clearly beating the naive baseline (**0.9168 years**) by **0.1453 years** of MAE and cutting RMSE nearly in half (1.5831 vs. 2.9138).
 
+![Forecast Result and Chart on /forecast](img/lab6_forecast_result.png)
+
 ---
 
 ## Task 6.4: SHAP Interpretation for Romania (`ROU`, `lags=5`)
@@ -43,6 +45,8 @@ Evaluated on `test_year = 2023` (`n_test = 215` countries), forecasting `2024`:
   - `lag_5` (`2019 = 75.33`): `+0.0630`
   - Sum: `71.4606 + 3.8031 + 0.3674 + 0.3007 + 0.0370 + 0.0630 = 76.0318` years.
 - **Why this does not prove a cause:** SHAP measures how much the Random Forest relies on each lagged value to make its prediction—not causal influence. Actual life expectancy is driven by healthcare, income, lifestyle, and public health events; `lag_1` simply summarizes a country's recent level.
+
+![SHAP Global Feature Importance and Romania Waterfall on /forecast](img/lab6_forecast_shap.png)
 
 ---
 
