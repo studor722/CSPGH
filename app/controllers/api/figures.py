@@ -5,7 +5,12 @@ from typing import Any
 
 import plotly.graph_objects as go
 
-from app.domain import GroupComparisonResult, IndicatorInfo, RelationshipResult
+from app.domain import (
+    ForecastResult,
+    GroupComparisonResult,
+    IndicatorInfo,
+    RelationshipResult,
+)
 
 _BASE_LAYOUT: dict[str, Any] = {
     "paper_bgcolor": "rgba(0,0,0,0)",
@@ -112,5 +117,79 @@ def box_plot(comparison: GroupComparisonResult) -> dict[str, Any]:
             "zerolinecolor": "rgba(148, 163, 184, 0.25)",
         },
         height=440,
+    )
+    return fig.to_dict()
+
+
+def forecast_chart(result: ForecastResult) -> dict[str, Any]:
+    """Build a Plotly time-series chart showing history, test-year prediction, and next year."""
+    fig = go.Figure()
+    hist_years = [pt.year for pt in result.history]
+    hist_values = [pt.value for pt in result.history]
+
+    fig.add_trace(
+        go.Scatter(
+            x=hist_years,
+            y=hist_values,
+            mode="lines+markers",
+            name=f"{result.country_name} (observed)",
+            line={"color": "#0a84ff", "width": 2.5},
+            marker={"size": 6},
+            hovertemplate="Year %{x}: %{y:.2f}<extra>Observed</extra>",
+        )
+    )
+
+    if result.test_predicted is not None:
+        fig.add_trace(
+            go.Scatter(
+                x=[result.test_year],
+                y=[result.test_predicted],
+                mode="markers",
+                name=f"Test forecast ({result.test_year})",
+                marker={"color": "#ff9f0a", "size": 10, "symbol": "diamond"},
+                hovertemplate="Test %{x}: %{y:.2f}<extra>Model test</extra>",
+            )
+        )
+
+    last_year = hist_years[-1]
+    last_val = hist_values[-1]
+    fig.add_trace(
+        go.Scatter(
+            x=[last_year, result.next_year.year],
+            y=[last_val, result.next_year.predicted],
+            mode="lines+markers",
+            name=f"{result.algorithm_label} ({result.next_year.year})",
+            line={"color": "#30d158", "width": 2.5, "dash": "dash"},
+            marker={"size": 10, "symbol": "star"},
+            hovertemplate="Forecast %{x}: %{y:.2f}<extra>Model</extra>",
+        )
+    )
+
+    if result.algorithm_key != "naive":
+        fig.add_trace(
+            go.Scatter(
+                x=[last_year, result.next_year.year],
+                y=[last_val, result.next_year.naive],
+                mode="lines+markers",
+                name=f"Naive ({result.next_year.year})",
+                line={"color": "#94a3b8", "width": 2, "dash": "dot"},
+                marker={"size": 8},
+                hovertemplate="Naive %{x}: %{y:.2f}<extra>Naive</extra>",
+            )
+        )
+
+    fig.update_layout(
+        **_BASE_LAYOUT,
+        xaxis={
+            "title": "Year",
+            "dtick": 2,
+            "gridcolor": "rgba(148, 163, 184, 0.15)",
+        },
+        yaxis={
+            "title": _axis_label(result.indicator, False),
+            "gridcolor": "rgba(148, 163, 184, 0.15)",
+            "zerolinecolor": "rgba(148, 163, 184, 0.25)",
+        },
+        height=420,
     )
     return fig.to_dict()

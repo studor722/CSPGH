@@ -10,6 +10,7 @@ from app.repositories.period_average_repository import PeriodAverageRepository
 from app.services.analysis_service import AnalysisService
 from app.services.classification_service import ClassificationService
 from app.services.etl_service import EtlService
+from app.services.forecast_service import ForecastService
 from app.services.observation_service import ObservationService
 from app.services.period_average_service import PeriodAverageService
 
@@ -40,6 +41,13 @@ def get_classification_service(
 ) -> ClassificationService:
     """Build a request-scoped ClassificationService backed by SQLAlchemy."""
     return ClassificationService(AnalysisRepository(session))
+
+
+def get_forecast_service(
+    session: Session = Depends(get_db),
+) -> ForecastService:
+    """Build a request-scoped ForecastService backed by SQLAlchemy."""
+    return ForecastService(AnalysisRepository(session))
 
 
 def get_etl_service() -> EtlService:

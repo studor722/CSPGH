@@ -10,11 +10,14 @@ from app.domain import (
     ClassificationResult,
     CountrySeries,
     CountrySummary,
+    ForecastRequest,
+    ForecastResult,
     GroupComparisonResult,
     GroupSummary,
     IndicatorInfo,
     IndicatorSummary,
     MisclassifiedCountry,
+    NextYearForecast,
     Period,
     PeriodAverageReport,
     RelationshipResult,
@@ -263,6 +266,7 @@ class AlgorithmResponse(BaseModel):
     parameters: list[ParameterSpecResponse]
     tuned_parameter: str | None = None
     default_tuning_values: list[int | float | str] = Field(default_factory=list)
+    explainable: bool = False
 
     @classmethod
     def from_algorithm(cls, algorithm: Algorithm) -> "AlgorithmResponse":
@@ -273,6 +277,7 @@ class AlgorithmResponse(BaseModel):
             parameters=[ParameterSpecResponse.from_spec(p) for p in algorithm.parameters],
             tuned_parameter=algorithm.tuned_parameter,
             default_tuning_values=list(algorithm.default_tuning_values),
+            explainable=algorithm.explainable,
         )
 
 
@@ -392,4 +397,100 @@ class ClassificationResponse(BaseModel):
             best_parameters=(
                 dict(result.best_parameters) if result.best_parameters is not None else None
             ),
+        )
+
+
+class ForecastRequestBody(BaseModel):
+    """JSON body accepted by POST /api/ml/forecast/evaluations."""
+
+    indicator_code: str = "OWID_LIFE_EXPECTANCY"
+    country_iso3: str = "ROU"
+    algorithm: str = "forest"
+    parameters: dict[str, int | float | str] = Field(default_factory=dict)
+    lags: int = Field(default=3, ge=1, le=5)
+
+    def to_domain(self) -> ForecastRequest:
+        return ForecastRequest(
+            indicator_code=self.indicator_code,
+            country_iso3=self.country_iso3,
+            algorithm=self.algorithm,
+            parameters=dict(self.parameters),
+            lags=self.lags,
+        )
+
+
+class RegressionMetricsResponse(BaseModel):
+    """MAE, RMSE, and R² for one forecasting model."""
+
+    mae: float
+    rmse: float
+    r2: float | None
+
+
+class NextYearForecastResponse(BaseModel):
+    """Next-year point prediction next to the naive baseline."""
+
+    year: int
+    predicted: float
+    naive: float
+
+    @classmethod
+    def from_domain(cls, item: NextYearForecast) -> "NextYearForecastResponse":
+        return cls(year=item.year, predicted=item.predicted, naive=item.naive)
+
+
+class ForecastResponse(BaseModel):
+    """Response payload for POST /api/ml/forecast/evaluations."""
+
+    indicator: IndicatorDetailResponse
+    country_iso3: str
+    country_name: str
+    algorithm_key: str
+    algorithm_label: str
+    parameters: dict[str, int | float | str]
+    lags: int
+    test_year: int
+    n_train: int
+    n_test: int
+    model_metrics: RegressionMetricsResponse
+    naive_metrics: RegressionMetricsResponse
+    next_year: NextYearForecastResponse
+    test_actual: float | None
+    test_predicted: float | None
+    duration_ms: int
+    figure: dict[str, Any]
+
+    @classmethod
+    def from_domain(
+        cls,
+        result: ForecastResult,
+        *,
+        figure: dict[str, Any],
+    ) -> "ForecastResponse":
+        return cls(
+            indicator=IndicatorDetailResponse.from_domain(result.indicator),
+            country_iso3=result.country_iso3,
+            country_name=result.country_name,
+            algorithm_key=result.algorithm_key,
+            algorithm_label=result.algorithm_label,
+            parameters=dict(result.parameters),
+            lags=result.lags,
+            test_year=result.test_year,
+            n_train=result.n_train,
+            n_test=result.n_test,
+            model_metrics=RegressionMetricsResponse(
+                mae=result.model_mae,
+                rmse=result.model_rmse,
+                r2=result.model_r2,
+            ),
+            naive_metrics=RegressionMetricsResponse(
+                mae=result.naive_mae,
+                rmse=result.naive_rmse,
+                r2=result.naive_r2,
+            ),
+            next_year=NextYearForecastResponse.from_domain(result.next_year),
+            test_actual=result.test_actual,
+            test_predicted=result.test_predicted,
+            duration_ms=result.duration_ms,
+            figure=figure,
         )
