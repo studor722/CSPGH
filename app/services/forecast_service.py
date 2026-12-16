@@ -5,10 +5,14 @@ import time
 
 import numpy as np
 import pandas as pd
+import shap
 from sklearn.base import RegressorMixin
 
 from app.domain import (
     CountryYearPoint,
+    FeatureContribution,
+    FeatureImportance,
+    ForecastExplanation,
     ForecastRequest,
     ForecastResult,
     NextYearForecast,
@@ -23,6 +27,8 @@ from app.repositories.analysis_repository import AnalysisRepository
 MIN_LAGS = 1
 MAX_LAGS = 5
 MIN_TRAINING_ROWS = 20
+SHAP_SAMPLE_ROWS = 100
+SHAP_RANDOM_STATE = 42
 TARGET = "target"
 
 
@@ -97,6 +103,53 @@ def _build_lag_frames(
     return rows, next_rows
 
 
+def _explain_forest(
+    model: RegressorMixin,
+    rows: pd.DataFrame,
+    next_row: pd.DataFrame,
+    lags: int,
+) -> ForecastExplanation:
+    """Compute global SHAP feature importance and single-country contributions."""
+    features = [lag_name(k) for k in range(1, lags + 1)]
+    explainer = shap.TreeExplainer(model)
+    sample = rows[features].sample(
+        min(SHAP_SAMPLE_ROWS, len(rows)),
+        random_state=SHAP_RANDOM_STATE,
+    )
+    mean_absolute = np.abs(explainer.shap_values(sample)).mean(axis=0)
+    contributions = explainer.shap_values(next_row[features])[0]
+    base_value = float(np.asarray(explainer.expected_value).reshape(-1)[0])
+
+    importance = tuple(
+        sorted(
+            (
+                FeatureImportance(
+                    feature=lag_name(k),
+                    label=lag_label(k),
+                    importance=float(mean_absolute[idx]),
+                )
+                for idx, k in enumerate(range(1, lags + 1))
+            ),
+            key=lambda item: item.importance,
+            reverse=True,
+        )
+    )
+    country = tuple(
+        FeatureContribution(
+            feature=lag_name(k),
+            label=lag_label(k),
+            value=float(next_row[lag_name(k)].iloc[0]),
+            contribution=float(contributions[idx]),
+        )
+        for idx, k in enumerate(range(1, lags + 1))
+    )
+    return ForecastExplanation(
+        base_value=base_value,
+        importance=importance,
+        country=country,
+    )
+
+
 class ForecastService:
     """Builds lag features without future leakage and compares against naive baseline."""
 
@@ -133,6 +186,10 @@ class ForecastService:
             )
 
         algorithm = self._resolve_regressor(request.algorithm)
+        if request.explain and not algorithm.explainable:
+            raise InvalidQueryError(
+                f"{algorithm.label} does not support SHAP explanations"
+            )
         parameters = algorithm.parse(request.parameters)
 
         yearly = self._repository.all_yearly_values(request.indicator_code)
@@ -194,6 +251,12 @@ class ForecastService:
         next_naive = float(_forecast(naive_model, next_row[features])[0])
         next_year_num = int(next_row["year"].iloc[0])
 
+        explanation = (
+            _explain_forest(final_model, rows, next_row, request.lags)
+            if request.explain
+            else None
+        )
+
         test_country_mask = test["country_iso3"] == clean_iso3
         test_actual: float | None = None
         test_pred: float | None = None
@@ -233,4 +296,5 @@ class ForecastService:
             test_actual=test_actual,
             test_predicted=test_pred,
             duration_ms=duration_ms,
+            explanation=explanation,
         )

@@ -193,3 +193,62 @@ def forecast_chart(result: ForecastResult) -> dict[str, Any]:
         height=420,
     )
     return fig.to_dict()
+
+
+def shap_figures(result: ForecastResult) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """Build Plotly global importance and single-country waterfall figures from SHAP values."""
+    explanation = result.explanation
+    if explanation is None:
+        return None
+
+    ordered_imp = list(reversed(explanation.importance))
+    imp_fig = go.Figure(
+        go.Bar(
+            x=[item.importance for item in ordered_imp],
+            y=[item.label for item in ordered_imp],
+            orientation="h",
+            marker={"color": "#0a84ff"},
+            hovertemplate="%{y}: %{x:.3f}<extra>Mean |SHAP|</extra>",
+        )
+    )
+    imp_fig.update_layout(
+        **_BASE_LAYOUT,
+        showlegend=False,
+        xaxis={
+            "title": f"Mean |SHAP value| ({result.indicator.unit or 'units'})",
+            "gridcolor": "rgba(148, 163, 184, 0.15)",
+        },
+        yaxis={"automargin": True},
+        height=280,
+    )
+
+    labels = ["Base value", *[f"{item.label} ({item.value:.2f})" for item in explanation.country], "Forecast"]
+    measures = ["absolute", *["relative" for _ in explanation.country], "total"]
+    values = [
+        explanation.base_value,
+        *[item.contribution for item in explanation.country],
+        result.next_year.predicted,
+    ]
+    wf_fig = go.Figure(
+        go.Waterfall(
+            x=labels,
+            y=values,
+            measure=measures,
+            increasing={"marker": {"color": "#30d158"}},
+            decreasing={"marker": {"color": "#ff453a"}},
+            totals={"marker": {"color": "#0a84ff"}},
+            connector={"line": {"color": "rgba(148, 163, 184, 0.4)"}},
+            hovertemplate="%{x}: %{y:.3f}<extra></extra>",
+        )
+    )
+    wf_fig.update_layout(
+        **_BASE_LAYOUT,
+        showlegend=False,
+        xaxis={"automargin": True},
+        yaxis={
+            "title": _axis_label(result.indicator, False),
+            "gridcolor": "rgba(148, 163, 184, 0.15)",
+        },
+        height=320,
+    )
+    return imp_fig.to_dict(), wf_fig.to_dict()

@@ -72,3 +72,37 @@ def test_evaluate_forecast_maps_domain_errors_to_http_codes(client: TestClient):
         },
     )
     assert bad_param.status_code == 422
+
+
+def test_evaluate_forecast_with_shap_returns_explanation_and_rejects_naive(
+    client: TestClient,
+):
+    ok_resp = client.post(
+        "/api/ml/forecast/evaluations",
+        json={
+            "indicator_code": "OWID_LIFE_EXPECTANCY",
+            "country_iso3": "C02",
+            "algorithm": "forest",
+            "parameters": {"n_estimators": 20, "max_depth": 5, "min_samples_leaf": 2},
+            "lags": 3,
+            "explain": True,
+        },
+    )
+    assert ok_resp.status_code == 200
+    exp = ok_resp.json()["explanation"]
+    assert exp is not None
+    assert len(exp["importance"]) == 3
+    assert len(exp["country"]) == 3
+    assert "data" in exp["importance_figure"]
+    assert "data" in exp["waterfall_figure"]
+
+    naive_resp = client.post(
+        "/api/ml/forecast/evaluations",
+        json={
+            "indicator_code": "OWID_LIFE_EXPECTANCY",
+            "country_iso3": "C02",
+            "algorithm": "naive",
+            "explain": True,
+        },
+    )
+    assert naive_resp.status_code == 422

@@ -98,3 +98,38 @@ def test_invalid_lags_and_unknown_indicator_rejected():
 
     with pytest.raises(UnknownIndicatorError):
         service.evaluate(ForecastRequest(indicator_code="DOES_NOT_EXIST"))
+
+
+def test_shap_values_add_up_to_forecast_and_lag_1_matters_most():
+    service = ForecastService(FakeYearlyRepository())
+    result = service.evaluate(
+        ForecastRequest(
+            indicator_code="OWID_LIFE_EXPECTANCY",
+            country_iso3="C02",
+            algorithm="forest",
+            parameters={"n_estimators": 30, "max_depth": 6, "min_samples_leaf": 2},
+            lags=LAGS,
+            explain=True,
+        )
+    )
+
+    explanation = result.explanation
+    assert explanation is not None
+    total = explanation.base_value + sum(
+        item.contribution for item in explanation.country
+    )
+    assert total == pytest.approx(result.next_year.predicted, abs=1e-4)
+    assert explanation.importance[0].feature == "lag_1"
+
+
+def test_shap_refused_for_naive_baseline():
+    service = ForecastService(FakeYearlyRepository())
+    with pytest.raises(InvalidQueryError):
+        service.evaluate(
+            ForecastRequest(
+                indicator_code="OWID_LIFE_EXPECTANCY",
+                country_iso3="C02",
+                algorithm="naive",
+                explain=True,
+            )
+        )

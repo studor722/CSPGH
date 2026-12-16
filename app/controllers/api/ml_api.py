@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.controllers.api.errors import domain_errors_as_http
-from app.controllers.api.figures import forecast_chart
+from app.controllers.api.figures import forecast_chart, shap_figures
 from app.controllers.api.schemas import (
     AlgorithmResponse,
     ClassificationRequestBody,
@@ -56,4 +56,8 @@ def evaluate_forecast(
     """Train a forecasting model on historical lags, evaluate on the last year, and predict next year."""
     with domain_errors_as_http():
         result = service.evaluate(body.to_domain())
-    return ForecastResponse.from_domain(result, figure=forecast_chart(result))
+    return ForecastResponse.from_domain(
+        result,
+        figure=forecast_chart(result),
+        shap_pair=shap_figures(result),
+    )

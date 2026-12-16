@@ -10,6 +10,9 @@ from app.domain import (
     ClassificationResult,
     CountrySeries,
     CountrySummary,
+    FeatureContribution,
+    FeatureImportance,
+    ForecastExplanation,
     ForecastRequest,
     ForecastResult,
     GroupComparisonResult,
@@ -408,6 +411,7 @@ class ForecastRequestBody(BaseModel):
     algorithm: str = "forest"
     parameters: dict[str, int | float | str] = Field(default_factory=dict)
     lags: int = Field(default=3, ge=1, le=5)
+    explain: bool = False
 
     def to_domain(self) -> ForecastRequest:
         return ForecastRequest(
@@ -416,6 +420,7 @@ class ForecastRequestBody(BaseModel):
             algorithm=self.algorithm,
             parameters=dict(self.parameters),
             lags=self.lags,
+            explain=self.explain,
         )
 
 
@@ -439,6 +444,66 @@ class NextYearForecastResponse(BaseModel):
         return cls(year=item.year, predicted=item.predicted, naive=item.naive)
 
 
+class FeatureImportanceResponse(BaseModel):
+    """Mean absolute SHAP value for one feature."""
+
+    feature: str
+    label: str
+    importance: float
+
+    @classmethod
+    def from_domain(cls, item: FeatureImportance) -> "FeatureImportanceResponse":
+        return cls(feature=item.feature, label=item.label, importance=item.importance)
+
+
+class FeatureContributionResponse(BaseModel):
+    """One feature's value and SHAP contribution for the selected country."""
+
+    feature: str
+    label: str
+    value: float
+    contribution: float
+
+    @classmethod
+    def from_domain(cls, item: FeatureContribution) -> "FeatureContributionResponse":
+        return cls(
+            feature=item.feature,
+            label=item.label,
+            value=item.value,
+            contribution=item.contribution,
+        )
+
+
+class ForecastExplanationResponse(BaseModel):
+    """SHAP global importance and country waterfall figures."""
+
+    base_value: float
+    importance: list[FeatureImportanceResponse]
+    country: list[FeatureContributionResponse]
+    importance_figure: dict[str, Any]
+    waterfall_figure: dict[str, Any]
+
+    @classmethod
+    def from_domain(
+        cls,
+        explanation: ForecastExplanation,
+        *,
+        importance_figure: dict[str, Any],
+        waterfall_figure: dict[str, Any],
+    ) -> "ForecastExplanationResponse":
+        return cls(
+            base_value=explanation.base_value,
+            importance=[
+                FeatureImportanceResponse.from_domain(i) for i in explanation.importance
+            ],
+            country=[
+                FeatureContributionResponse.from_domain(c) for c in explanation.country
+            ],
+            importance_figure=importance_figure,
+            waterfall_figure=waterfall_figure,
+        )
+
+
 class ForecastResponse(BaseModel):
     """Response payload for POST /api/ml/forecast/evaluations."""
 
@@ -459,6 +524,7 @@ class ForecastResponse(BaseModel):
     test_predicted: float | None
     duration_ms: int
     figure: dict[str, Any]
+    explanation: ForecastExplanationResponse | None = None
 
     @classmethod
     def from_domain(
@@ -466,7 +532,15 @@ class ForecastResponse(BaseModel):
         result: ForecastResult,
         *,
         figure: dict[str, Any],
+        shap_pair: tuple[dict[str, Any], dict[str, Any]] | None = None,
     ) -> "ForecastResponse":
+        explanation_dto = None
+        if result.explanation is not None and shap_pair is not None:
+            explanation_dto = ForecastExplanationResponse.from_domain(
+                result.explanation,
+                importance_figure=shap_pair[0],
+                waterfall_figure=shap_pair[1],
+            )
         return cls(
             indicator=IndicatorDetailResponse.from_domain(result.indicator),
             country_iso3=result.country_iso3,
@@ -493,4 +567,5 @@ class ForecastResponse(BaseModel):
             test_predicted=result.test_predicted,
             duration_ms=result.duration_ms,
             figure=figure,
+            explanation=explanation_dto,
         )
