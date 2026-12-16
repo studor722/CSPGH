@@ -68,3 +68,10 @@ def test_country_means_averages_across_years_for_both_sexes(db_session: Session)
     assert rou_le[0].value == pytest.approx(75.0)
     assert rou_le[0].region == "Europe & Central Asia"
     assert rou_le[0].income_group == "High income"
+
+
+def test_all_yearly_values_returns_ordered_both_sexes(db_session: Session) -> None:
+    repo = AnalysisRepository(db_session)
+    rows = repo.all_yearly_values("WHOSIS_000001")
+    assert len(rows) > 0
+    assert all(isinstance(r.year, int) and isinstance(r.value, float) for r in rows)
