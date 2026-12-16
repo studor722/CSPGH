@@ -95,3 +95,11 @@ export function fetchAlgorithms(signal) {
 export function evaluateClassification(payload, signal) {
     return postJson("/ml/classification/evaluations", payload, signal);
 }
+
+export function fetchRegressors(signal) {
+    return getJson("/ml/regressors", new URLSearchParams(), signal);
+}
+
+export function evaluateForecast(payload, signal) {
+    return postJson("/ml/forecast/evaluations", payload, signal);
+}

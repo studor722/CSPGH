@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Forecast — Global Health Platform{% endblock %}
+
+{% block extra_head %}
+<script src="{{ plotly_js }}" defer></script>
+<style>
+    .ml-container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 1.75rem 1.5rem 3rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .ml-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--card-shadow);
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+    }
+
+    .ml-card h1 {
+        font-size: 1.65rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .ml-card h2 {
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+
+    .ml-lead {
+        color: var(--text-secondary);
+        font-size: 0.92rem;
+    }
+
+    .ml-fieldset {
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 1rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .ml-fieldset legend {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+        padding: 0 0.4rem;
+    }
+
+    .ml-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 0.85rem;
+        align-items: start;
+    }
+
+    .ml-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    .ml-field label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+
+    .ml-help {
+        font-size: 0.74rem;
+        color: var(--text-muted);
+    }
+
+    .ml-actions {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .ml-status {
+        font-size: 0.88rem;
+        color: var(--text-secondary);
+    }
+
+    .ml-status.status-error {
+        color: var(--accent-red);
+        font-weight: 500;
+    }
+
+    .ml-verdict {
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-sm);
+        background: var(--bg-card-secondary);
+        border: 1px solid var(--border-subtle);
+        font-weight: 500;
+        font-size: 0.94rem;
+    }
+
+    table.ml-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+
+    table.ml-table th,
+    table.ml-table td {
+        padding: 0.6rem 0.75rem;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: left;
+    }
+
+    table.ml-table th {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+    }
+
+    table.ml-table td:not(:first-child) {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ml-chart {
+        min-height: 420px;
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ml-container">
+    <section class="ml-card">
+        <div>
+            <h1>Next-Year Indicator Forecast</h1>
+            <p class="ml-lead">
+                Trains on all years before the last observed year, evaluates against the naive last-value baseline on the last year, and predicts next year.
+            </p>
+        </div>
+
+        <form id="forecast-form">
+            <fieldset class="ml-fieldset">
+                <legend>Task &amp; Model Settings</legend>
+                <div class="ml-grid">
+                    <div class="ml-field">
+                        <label for="forecast-indicator">Indicator</label>
+                        <select id="forecast-indicator"></select>
+                    </div>
+                    <div class="ml-field">
+                        <label for="forecast-country">Country</label>
+                        <select id="forecast-country"></select>
+                    </div>
+                    <div class="ml-field">
+                        <label for="forecast-algorithm">Algorithm</label>
+                        <select id="forecast-algorithm"></select>
+                        <small id="forecast-algorithm-desc" class="ml-help"></small>
+                    </div>
+                    <div class="ml-field">
+                        <label for="forecast-lags">Past years (lags)</label>
+                        <input id="forecast-lags" type="number" min="1" max="5" step="1" value="3">
+                        <small class="ml-help">1&ndash;5 previous years used as features.</small>
+                    </div>
+                </div>
+                <div id="forecast-params" class="ml-grid"></div>
+            </fieldset>
+
+            <div class="ml-actions" style="margin-top: 1rem;">
+                <button id="forecast-run-btn" type="submit" class="btn btn-primary">
+                    Run forecast
+                </button>
+                <span id="forecast-status" class="ml-status" role="status" aria-live="polite">
+                    Loading&hellip;
+                </span>
+            </div>
+        </form>
+    </section>
+
+    <section id="forecast-result" class="ml-card" hidden>
+        <div>
+            <h2>Forecast Result</h2>
+            <p id="forecast-headline" class="ml-lead"></p>
+        </div>
+        <p id="forecast-verdict" class="ml-verdict"></p>
+        <table id="forecast-metrics-table" class="ml-table"></table>
+        <div id="forecast-chart" class="ml-chart"></div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', path='js/forecast-page.js') }}"></script>
+{% endblock %}
