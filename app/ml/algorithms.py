@@ -79,6 +79,7 @@ class Algorithm:
     make: Callable[..., Any]
     tuned_parameter: str | None = None
     default_tuning_values: tuple[ParameterValue, ...] = ()
+    explainable: bool = False
 
     def parse(self, raw_params: Mapping[str, Any] | None) -> dict[str, ParameterValue]:
         """Validate incoming parameters, reject unknown names, and fill defaults."""

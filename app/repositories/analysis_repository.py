@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.domain import CountryValue, IndicatorInfo
+from app.domain import CountryValue, IndicatorInfo, YearlyValue
 from app.models import Country, Indicator, Observation, Sex
 
 
@@ -77,6 +77,40 @@ class AnalysisRepository:
                 region=row.region,
                 income_group=row.income_group,
                 indicator_code=row.code,
+                value=float(row.value),
+            )
+            for row in rows
+        ]
+
+    def all_yearly_values(
+        self,
+        indicator_code: str,
+        *,
+        sex: Sex = Sex.BOTH,
+    ) -> list[YearlyValue]:
+        """Return every yearly observation of one indicator across all countries."""
+        statement = (
+            select(
+                Country.iso3,
+                Country.name,
+                Observation.year,
+                Observation.value,
+            )
+            .join(Observation, Observation.country_iso3 == Country.iso3)
+            .join(Indicator, Observation.indicator_id == Indicator.indicator_id)
+            .where(
+                Indicator.code == indicator_code,
+                Observation.sex == sex,
+                Observation.value.is_not(None),
+            )
+            .order_by(Country.name, Observation.year)
+        )
+        rows = self._session.execute(statement).all()
+        return [
+            YearlyValue(
+                country_iso3=row.iso3,
+                country_name=row.name,
+                year=int(row.year),
                 value=float(row.value),
             )
             for row in rows

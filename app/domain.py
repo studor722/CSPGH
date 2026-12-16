@@ -1,6 +1,6 @@
 """Domain value objects shared across repository, service, and presentation layers."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from app.models import Sex
@@ -364,5 +364,100 @@ class ClassificationResult:
     duration_ms: int
     misclassified: tuple[MisclassifiedCountry, ...]
     best_parameters: dict[str, int | float | str] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class YearlyValue:
+    """One country-year observation value used to build lag features."""
+
+    country_iso3: str
+    country_name: str
+    year: int
+    value: float
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastRequest:
+    """Validated settings for one next-year indicator forecasting run."""
+
+    indicator_code: str = "OWID_LIFE_EXPECTANCY"
+    country_iso3: str = "ROU"
+    algorithm: str = "forest"
+    parameters: dict[str, int | float | str] = field(default_factory=dict)
+    lags: int = 3
+    explain: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class CountryYearPoint:
+    """One historical observation for the selected country."""
+
+    year: int
+    value: float
+
+
+@dataclass(frozen=True, slots=True)
+class NextYearForecast:
+    """Predicted next-year value alongside the naive last-value forecast."""
+
+    year: int
+    predicted: float
+    naive: float
+
+
+@dataclass(frozen=True, slots=True)
+class FeatureImportance:
+    """Mean absolute SHAP contribution for one lag feature across a sample."""
+
+    feature: str
+    label: str
+    importance: float
+
+
+@dataclass(frozen=True, slots=True)
+class FeatureContribution:
+    """One feature's value and SHAP contribution for the selected country."""
+
+    feature: str
+    label: str
+    value: float
+    contribution: float
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastExplanation:
+    """SHAP global importance and single-country waterfall breakdown."""
+
+    base_value: float
+    importance: tuple[FeatureImportance, ...]
+    country: tuple[FeatureContribution, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastResult:
+    """Complete outcome of one forecasting evaluation and next-year prediction."""
+
+    indicator: IndicatorInfo
+    country_iso3: str
+    country_name: str
+    algorithm_key: str
+    algorithm_label: str
+    parameters: dict[str, int | float | str]
+    lags: int
+    test_year: int
+    n_train: int
+    n_test: int
+    model_mae: float
+    model_rmse: float
+    model_r2: float | None
+    naive_mae: float
+    naive_rmse: float
+    naive_r2: float | None
+    next_year: NextYearForecast
+    history: tuple[CountryYearPoint, ...]
+    test_actual: float | None
+    test_predicted: float | None
+    duration_ms: int
+    explanation: ForecastExplanation | None = None
 
 

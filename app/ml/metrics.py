@@ -3,7 +3,14 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from sklearn.metrics import confusion_matrix
+from sklearn.metrics import (
+    confusion_matrix,
+    mean_absolute_error,
+    r2_score,
+    root_mean_squared_error,
+)
+
+MIN_VALUES_FOR_R2 = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,4 +48,28 @@ def binary_metrics(y_true: Sequence[int], y_pred: Sequence[int]) -> BinaryMetric
         precision=_ratio(tp_i, tp_i + fp_i),
         npv=_ratio(tn_i, tn_i + fn_i),
         accuracy=_ratio(tp_i + tn_i, tp_i + tn_i + fp_i + fn_i),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class RegressionMetrics:
+    """Regression error and goodness-of-fit metrics."""
+
+    mae: float
+    rmse: float
+    r2: float | None
+
+
+def regression_metrics(
+    y_true: Sequence[float], y_pred: Sequence[float]
+) -> RegressionMetrics:
+    """Compute MAE, RMSE, and R² (when at least MIN_VALUES_FOR_R2 targets exist)."""
+    return RegressionMetrics(
+        mae=float(mean_absolute_error(y_true, y_pred)),
+        rmse=float(root_mean_squared_error(y_true, y_pred)),
+        r2=(
+            float(r2_score(y_true, y_pred))
+            if len(y_true) >= MIN_VALUES_FOR_R2
+            else None
+        ),
     )

@@ -15,3 +15,5 @@ scipy
 statsmodels
 plotly
 scikit-learn
+shap
+pytest-cov
