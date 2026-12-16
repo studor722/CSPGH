@@ -1,7 +1,24 @@
 # Global Health Data Platform & Life Expectancy Calculator
 **Lab 1 & Lab 2: Topic, Architecture, Ingestion, Cleaning, Storage & Outlier Detection**
 
-A modular global health data platform and actuarial life expectancy calculation system. It ingests sovereign demographic data from the **World Health Organization (WHO)** Global Health Observatory, the **World Bank**, and **Our World in Data (OWID)** into a unified **PostgreSQL** star schema, applying statistical data cleaning, Tukey IQR outlier flagging, and idempotent upserts, exposing a **FastAPI** backend and an interactive multi-step **Life Expectancy Calculator**.
+A modular global health data platform and actuarial life expectancy calculation system. It ingests sovereign demographic data from the **World Health Organization (WHO)** Global Health Observatory, the **World Bank**, and **Our World in Data (OWID)** into a unified **PostgreSQL** star schema, applying statistical data cleaning, Tukey IQR outlier flagging, and idempotent upserts, exposing a **FastAPI** backend, interactive **Analysis / Classification / Forecast** pages, and an interactive **Life Expectancy Calculator**.
+
+## Documentation Index
+
+| Document | Audience & Purpose |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | Developers: end-to-end system diagram, one-way layered architecture, pages, and key design decisions |
+| [docs/model_cards/forecast.md](docs/model_cards/forecast.md) | Model users: task, data, evaluation results, intended use, and limitations of the next-year forecaster |
+| `/api/docs` | API clients: interactive OpenAPI / Swagger UI generated from Pydantic DTOs |
+| [docs/lab6_results.md](docs/lab6_results.md) | Forecasting plan, 4-setting comparison, SHAP interpretation, and test coverage results |
+
+## Testing & Coverage
+
+Run the full test suite with branch coverage (enforced at `>= 85%` in `.coveragerc` and `.github/workflows/tests.yml`):
+
+```bash
+python -m pytest --cov --cov-report=term-missing
+```
 
 ---
 
