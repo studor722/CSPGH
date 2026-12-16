@@ -86,6 +86,7 @@ class ForecastPage {
                     algorithm: alg.key,
                     parameters,
                     lags,
+                    explain: Boolean(this.view.explainCheckbox.checked && alg.explainable),
                 },
                 controller.signal
             );

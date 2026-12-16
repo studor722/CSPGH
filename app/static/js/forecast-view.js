@@ -19,6 +19,7 @@ export class ForecastView {
         this.algorithmDesc = root.getElementById("forecast-algorithm-desc");
         this.lagsInput = root.getElementById("forecast-lags");
         this.paramsContainer = root.getElementById("forecast-params");
+        this.explainCheckbox = root.getElementById("forecast-explain");
         this.runButton = root.getElementById("forecast-run-btn");
         this.statusEl = root.getElementById("forecast-status");
         this.resultSection = root.getElementById("forecast-result");
@@ -26,6 +27,9 @@ export class ForecastView {
         this.verdictEl = root.getElementById("forecast-verdict");
         this.metricsTable = root.getElementById("forecast-metrics-table");
         this.chartEl = root.getElementById("forecast-chart");
+        this.shapSection = root.getElementById("forecast-shap-section");
+        this.importanceChartEl = root.getElementById("forecast-importance-chart");
+        this.waterfallChartEl = root.getElementById("forecast-waterfall-chart");
     }
 
     populateIndicators(indicators, defaultCode) {
@@ -60,6 +64,10 @@ export class ForecastView {
 
     renderParameters(algorithm) {
         this.algorithmDesc.textContent = algorithm.description || "";
+        this.explainCheckbox.disabled = !algorithm.explainable;
+        if (!algorithm.explainable) {
+            this.explainCheckbox.checked = false;
+        }
         renderParameterInputs(this.paramsContainer, algorithm, "forecast-param");
     }
 
@@ -114,6 +122,23 @@ export class ForecastView {
                 result.figure.layout,
                 PLOT_CONFIG
             );
+            if (result.explanation) {
+                this.shapSection.hidden = false;
+                window.Plotly.newPlot(
+                    this.importanceChartEl,
+                    result.explanation.importance_figure.data,
+                    result.explanation.importance_figure.layout,
+                    PLOT_CONFIG
+                );
+                window.Plotly.newPlot(
+                    this.waterfallChartEl,
+                    result.explanation.waterfall_figure.data,
+                    result.explanation.waterfall_figure.layout,
+                    PLOT_CONFIG
+                );
+            } else {
+                this.shapSection.hidden = true;
+            }
         }
     }
 }

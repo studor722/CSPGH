@@ -12,6 +12,8 @@ def test_forecast_shell_and_scripts_served_without_db():
     assert page.status_code == 200
     assert 'id="forecast-form"' in page.text
     assert 'id="forecast-chart"' in page.text
+    assert 'id="forecast-explain"' in page.text
+    assert 'id="forecast-shap-section"' in page.text
 
     for js_file in (
         "api-client.js",
